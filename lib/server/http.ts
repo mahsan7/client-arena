@@ -1,0 +1,57 @@
+import { getScenario } from "@/data/scenarios";
+import { llmConfigured } from "@/lib/llm";
+import type { SessionEvent } from "@/lib/session/events";
+import type { SessionState } from "@/lib/session/reducer";
+import { getStore } from "@/lib/store";
+
+export function json(data: unknown, init?: ResponseInit & { cache?: string }) {
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+  if (init?.cache) headers.set("Cache-Control", init.cache);
+  return new Response(JSON.stringify(data), { ...init, headers });
+}
+
+export function badRequest(message: string, status = 400) {
+  return json({ error: message }, { status });
+}
+
+const hits = new Map<string, number[]>();
+
+/** Best-effort per-IP limiter (per server instance). */
+export function rateLimited(req: Request, key: string, maxPerMinute: number) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  const id = `${key}:${ip}`;
+  const now = Date.now();
+  const recent = (hits.get(id) ?? []).filter((t) => now - t < 60_000);
+  recent.push(now);
+  hits.set(id, recent);
+  if (hits.size > 5000) hits.clear();
+  return recent.length > maxPerMinute;
+}
+
+export function requireLlm() {
+  return llmConfigured() ? null : badRequest("Live AI is not configured on this deployment. Try a recorded session instead.", 503);
+}
+
+/** Light validation of the session state the browser sends back each turn. */
+export function parseState(raw: unknown): SessionState | string {
+  const s = raw as SessionState;
+  if (!s || typeof s !== "object") return "Missing state";
+  if (typeof s.sessionId !== "string" || !/^ses_[\w]+$/.test(s.sessionId)) return "Invalid sessionId";
+  if (!getScenario(s.scenarioId)) return "Unknown scenario";
+  if (!Array.isArray(s.transcript) || s.transcript.length > 40) return "Invalid transcript";
+  if (typeof s.turn !== "number" || s.turn < 0 || s.turn > 6) return "Invalid turn";
+  if (typeof s.lastSeq !== "number") return "Invalid lastSeq";
+  for (const line of s.transcript) if (typeof line?.text !== "string" || line.text.length > 2000) return "Invalid transcript line";
+  return { ...s, ops: [], activeNodes: [] };
+}
+
+export async function record(sessionId: string, events: SessionEvent[]): Promise<boolean> {
+  try {
+    await getStore().appendEvents(sessionId, events);
+    return true;
+  } catch (err) {
+    console.error("[store] append failed", err);
+    return false;
+  }
+}
