@@ -39,15 +39,22 @@ export function HealthDot() {
   );
 }
 
-/** Persistent banner shown under the nav bar for as long as mock responses are on. Not dismissible. */
-export function MockBanner() {
+/**
+ * Banner under the nav bar. Not dismissible; it goes away when its condition clears.
+ * - Mock responses on: violet "not a live LLM" notice (takes priority).
+ * - Mock off and live AI offline: amber notice.
+ */
+export function StatusBanner() {
   const mock = useMockMode();
+  const health = useHealth();
+  const offline = !mock && health !== null && !health.llm;
+  const visible = mock || offline;
   const ref = useRef<HTMLDivElement>(null);
   // Publish the banner's height so full-height views (the live session) can subtract it.
   useEffect(() => {
     const root = document.documentElement;
     const el = ref.current;
-    if (!mock || !el) {
+    if (!visible || !el) {
       root.style.removeProperty("--banner-h");
       return;
     }
@@ -59,12 +66,21 @@ export function MockBanner() {
       ro.disconnect();
       root.style.removeProperty("--banner-h");
     };
-  }, [mock]);
-  if (!mock) return null;
+  }, [visible]);
+  if (mock) {
+    return (
+      <div ref={ref} role="status" className="border-t border-violet-500/30 bg-violet-500/15 px-3 py-1.5 text-center text-xs text-violet-100 sm:text-sm">
+        <strong className="font-semibold">Mock mode:</strong> this is not a live LLM. All agent replies are pre-written mock responses. Turn off &ldquo;Mock responses&rdquo; in the header to
+        use the live AI.
+      </div>
+    );
+  }
+  if (!offline) return null;
   return (
-    <div ref={ref} role="status" className="border-t border-violet-500/30 bg-violet-500/15 px-3 py-1.5 text-center text-xs text-violet-100 sm:text-sm">
-      <strong className="font-semibold">Mock mode:</strong> this is not a live LLM. All agent replies are pre-written mock responses. Turn off &ldquo;Mock responses&rdquo; in the header to
-      use the live AI.
+    <div ref={ref} role="status" className="border-t border-amber-500/30 bg-amber-500/15 px-3 py-1.5 text-center text-xs text-amber-100 sm:text-sm">
+      <strong className="font-semibold">Live AI is offline:</strong>{" "}
+      {health?.configured === false ? "no LLM API key is set, so sessions can't start." : "the model can't be reached right now, so sessions may fail."} Turn on &ldquo;Mock responses&rdquo;
+      in the header to try the app without it.
     </div>
   );
 }

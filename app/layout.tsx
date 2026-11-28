@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Swords } from "lucide-react";
-import { HealthDot, MockBanner, MockToggle } from "@/components/HealthDot";
+import { HealthDot, StatusBanner, MockToggle } from "@/components/HealthDot";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <HealthDot />
             </div>
           </div>
-          <MockBanner />
+          <StatusBanner />
         </header>
         <main>{children}</main>
         <footer className="mx-auto max-w-[1600px] px-4 py-8 text-xs text-ink-400">
