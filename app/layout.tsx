@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Swords } from "lucide-react";
-import { HealthDot } from "@/components/HealthDot";
+import { HealthDot, MockBanner, MockToggle } from "@/components/HealthDot";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -38,10 +38,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 How it works
               </Link>
             </nav>
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2 sm:gap-4">
+              <MockToggle />
               <HealthDot />
             </div>
           </div>
+          <MockBanner />
         </header>
         <main>{children}</main>
         <footer className="mx-auto max-w-[1600px] px-4 py-8 text-xs text-ink-400">

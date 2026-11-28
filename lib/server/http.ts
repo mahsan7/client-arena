@@ -1,5 +1,6 @@
 import { getScenario } from "@/data/scenarios";
-import { llmConfigured } from "@/lib/llm";
+import { NO_KEY_MESSAGE } from "@/lib/messages";
+import { llmConfigured, runWithMock } from "@/lib/llm";
 import type { SessionEvent } from "@/lib/session/events";
 import type { SessionState } from "@/lib/session/reducer";
 import { getStore } from "@/lib/store";
@@ -29,8 +30,17 @@ export function rateLimited(req: Request, key: string, maxPerMinute: number) {
   return recent.length > maxPerMinute;
 }
 
-export function requireLlm() {
-  return llmConfigured() ? null : badRequest("Live AI is not configured on this deployment. Try a recorded session instead.", 503);
+export const MOCK_HEADER = "x-mock-llm";
+const wantsMock = (req: Request) => req.headers.get(MOCK_HEADER) === "1";
+
+/** Rejects unless a real LLM is configured, mock mode is forced by env, or this request opted into mock. */
+export function requireLlm(req: Request) {
+  return llmConfigured() || wantsMock(req) ? null : badRequest(NO_KEY_MESSAGE, 503);
+}
+
+/** Runs a streaming handler with this request's mock opt-in scoped to it (no leaking between requests). */
+export function withMock<A extends unknown[], R>(req: Request, fn: (...args: A) => Promise<R>) {
+  return (...args: A) => runWithMock(wantsMock(req), () => fn(...args));
 }
 
 /** Light validation of the session state the browser sends back each turn. */

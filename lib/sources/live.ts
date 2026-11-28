@@ -1,5 +1,6 @@
 import type { SessionEvent } from "@/lib/session/events";
 import { readNdjson } from "@/lib/session/stream";
+import { getMockMode } from "@/lib/mockMode";
 
 export type LiveResult = { ok: true; meta: Record<string, unknown> } | { ok: false; error: string; status?: number };
 
@@ -7,7 +8,9 @@ export type LiveResult = { ok: true; meta: Record<string, unknown> } | { ok: fal
 export async function streamPost(url: string, body: unknown, onEvent: (e: SessionEvent) => void): Promise<LiveResult> {
   let res: Response;
   try {
-    res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (getMockMode()) headers["x-mock-llm"] = "1";
+    res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
   } catch {
     return { ok: false, error: "Network error. Check your connection and try again." };
   }

@@ -12,6 +12,8 @@ import { Avatar, Badge, Card, Tabs } from "@/components/ui/primitives";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SCHEMA_VERSION, type SessionEvent } from "@/lib/session/events";
 import { applyEvent, initialState, toWireState, type SessionState } from "@/lib/session/reducer";
+import { NO_KEY_MESSAGE } from "@/lib/messages";
+import { getMockMode, useMockMode } from "@/lib/mockMode";
 import { streamPost } from "@/lib/sources/live";
 import type { Mode } from "@/lib/types";
 import { cn, downloadFile, usd } from "@/lib/utils";
@@ -33,6 +35,7 @@ export function PlayClient({
   const scenario = getScenario(scenarioId)!;
   const router = useRouter();
   const health = useHealth();
+  const mockOn = useMockMode();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [phase, setPhase] = useState<Phase>("briefing");
   const [state, setState] = useState<SessionState>(initialState);
@@ -128,7 +131,12 @@ export function PlayClient({
 
   const start = useCallback(async () => {
     setError(null);
-    if (mode !== "play" && health && !health.llm) {
+    const mockOn = getMockMode();
+    if (!mockOn && health?.configured === false) {
+      setError({ message: NO_KEY_MESSAGE });
+      return;
+    }
+    if (!mockOn && mode !== "play" && health && !health.llm) {
       switchToRecorded("Live AI is offline.");
       return;
     }
@@ -138,7 +146,7 @@ export function PlayClient({
     setState(ref.current);
     const r = await streamPost("/api/session/start", { scenarioId, mode, visitorId: visitorId() }, apply);
     if (!r.ok) {
-      if (mode !== "play" && switchToRecorded(r.error)) return;
+      if (mode !== "play" && r.status !== 503 && switchToRecorded(r.error)) return;
       setPhase("briefing");
       setError({ message: r.error });
       return;
@@ -178,7 +186,7 @@ export function PlayClient({
         starting={phase === "starting"}
         onStart={start}
         error={error?.message}
-        llmOffline={health !== null && !health.llm}
+        keyMissing={!mockOn && health?.configured === false}
         hasRecorded={featured.pro || featured.rookie}
         state={state}
       />
@@ -287,7 +295,7 @@ function Briefing({
   starting,
   onStart,
   error,
-  llmOffline,
+  keyMissing,
   hasRecorded,
   state,
 }: {
@@ -297,7 +305,7 @@ function Briefing({
   starting: boolean;
   onStart: () => void;
   error?: string;
-  llmOffline: boolean;
+  keyMissing: boolean;
   hasRecorded: boolean;
   state: SessionState;
 }) {
@@ -379,7 +387,7 @@ function Briefing({
                 ? "You negotiate. The Coach whispers a tip before each reply, and can draft one for you."
                 : `A Trainee Bot plays the account manager as a ${mode === "watch-pro" ? "Pro using the playbook" : "Rookie who gets defensive and over-promises"}. X-Ray is on so you can see the client's hidden state.`}
             </p>
-            <Button size="lg" className="mt-4 w-full" onClick={onStart} disabled={starting || (mode === "play" && llmOffline)}>
+            <Button size="lg" className="mt-4 w-full" onClick={onStart} disabled={starting}>
               {starting ? "Director is setting the stage…" : mode === "play" ? "Start session" : "Start watching"}
             </Button>
             {starting && (
@@ -389,13 +397,13 @@ function Briefing({
                 ))}
               </ul>
             )}
-            {mode === "play" && llmOffline && (
+            {keyMissing && !error && (
               <p className="mt-3 text-xs text-amber-300">
-                Live AI is offline right now.{" "}
+                No LLM API key is set, so sessions can&apos;t start. Turn on Mock responses in the header to try the app without one.{" "}
                 {hasRecorded ? (
-                  <button type="button" className="cursor-pointer underline" onClick={() => setMode("watch-pro")}>
-                    Watch a recorded session instead.
-                  </button>
+                  <Link href={`/replay/${featuredId(scenarioId, "pro")}?recorded=1`} className="underline">
+                    Or watch a recorded session.
+                  </Link>
                 ) : null}
               </p>
             )}

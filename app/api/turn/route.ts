@@ -1,4 +1,4 @@
-import { badRequest, parseState, rateLimited, record, requireLlm } from "@/lib/server/http";
+import { badRequest, parseState, rateLimited, record, requireLlm, withMock } from "@/lib/server/http";
 import { MAX_MESSAGE_CHARS, runTurn } from "@/lib/session/runner";
 import { ndjsonResponse } from "@/lib/session/stream";
 
@@ -13,11 +13,11 @@ export async function POST(req: Request) {
   if (message.length > MAX_MESSAGE_CHARS) return badRequest(`Keep messages under ${MAX_MESSAGE_CHARS} characters`);
   if (state.status === "ended" || state.turn >= 6) return badRequest("Session already ended");
   if (rateLimited(req, "turn", 20)) return badRequest("Slow down: too many turns this minute.", 429);
-  const noLlm = requireLlm();
+  const noLlm = requireLlm(req);
   if (noLlm) return noLlm;
 
-  return ndjsonResponse(async (send) => {
+  return ndjsonResponse(withMock(req, async (send) => {
     const { events } = await runTurn(state, message, Boolean(body?.assisted), (event) => send({ event }));
     send({ meta: { saved: await record(state.sessionId, events) } });
-  });
+  }));
 }

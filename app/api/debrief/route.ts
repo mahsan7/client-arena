@@ -1,4 +1,4 @@
-import { badRequest, parseState, rateLimited, record, requireLlm } from "@/lib/server/http";
+import { badRequest, parseState, rateLimited, record, requireLlm, withMock } from "@/lib/server/http";
 import { runDebrief } from "@/lib/session/runner";
 import { ndjsonResponse } from "@/lib/session/stream";
 import { getStore } from "@/lib/store";
@@ -11,10 +11,10 @@ export async function POST(req: Request) {
   if (typeof state === "string") return badRequest(state);
   if (state.debrief) return badRequest("Debrief already generated");
   if (rateLimited(req, "debrief", 6)) return badRequest("Too many debriefs this minute.", 429);
-  const noLlm = requireLlm();
+  const noLlm = requireLlm(req);
   if (noLlm) return noLlm;
 
-  return ndjsonResponse(async (send) => {
+  return ndjsonResponse(withMock(req, async (send) => {
     const { events, debrief } = await runDebrief(state, (event) => send({ event }));
     let saved = await record(state.sessionId, events);
     if (saved && debrief) {
@@ -32,5 +32,5 @@ export async function POST(req: Request) {
       }
     }
     send({ meta: { saved } });
-  });
+  }));
 }

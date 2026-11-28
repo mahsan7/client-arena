@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ChatOpenAI } from "@langchain/openai";
 import { tool } from "@langchain/core/tools";
 import { AIMessage, HumanMessage, SystemMessage, ToolMessage, type BaseMessage } from "@langchain/core/messages";
@@ -6,9 +7,15 @@ import type { AgentName, DraftEvent } from "@/lib/session/events";
 
 export type Emit = (e: DraftEvent) => void;
 
-export const isMock = () => process.env.LLM_MOCK === "1";
-export const llmConfigured = () =>
-  isMock() || Boolean(process.env.LITELLM_API_KEY && process.env.LITELLM_MODEL && process.env.LITELLM_BASE_URL);
+/** Per-request mock opt-in (set from the `x-mock-llm` header by `requireLlm`). */
+const mockContext = new AsyncLocalStorage<{ mock: boolean }>();
+export const runWithMock = <T>(mock: boolean, fn: () => T): T => mockContext.run({ mock }, fn);
+
+/** Mock agents run only when the user opts in (header toggle) or LLM_MOCK=1 is set (tests / offline dev). */
+export const isMock = () => process.env.LLM_MOCK === "1" || mockContext.getStore()?.mock === true;
+/** True when real LLM credentials are present. */
+export const llmKeyConfigured = () => Boolean(process.env.LITELLM_API_KEY && process.env.LITELLM_MODEL && process.env.LITELLM_BASE_URL);
+export const llmConfigured = () => isMock() || llmKeyConfigured();
 
 export const model = (opts: { temperature?: number; maxTokens?: number } = {}) =>
   new ChatOpenAI({

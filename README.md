@@ -110,7 +110,7 @@ npm install
 npm run dev
 ```
 
-Set `LLM_MOCK=1` to run the whole app with deterministic mock agents and no API key.
+Without an LLM key, sessions won't start and the user is told to set one. To try the app offline, flip the **Mock responses** switch in the header (off by default, remembered per browser). `LLM_MOCK=1` forces mock agents for every request (used by the tests); don't set it if you want the switch to control mock mode.
 
 | Variable | Required | Notes |
 |---|---|---|

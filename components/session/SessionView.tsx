@@ -41,7 +41,7 @@ export function SessionView({
   const sh = state.activeStakeholder && scenario.twist.stakeholder;
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-[1600px] flex-col px-2 pb-2 sm:px-4">
+    <div className="mx-auto flex h-[calc(100dvh-3.5rem-var(--banner-h,0px))] max-w-[1600px] flex-col px-2 pb-2 sm:px-4">
       <div className="flex flex-wrap items-center gap-3 py-2.5">
         <div className="flex -space-x-2">
           <Avatar initials={scenario.client.initials} color={scenario.client.color} size={34} />
