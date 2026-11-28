@@ -9,6 +9,7 @@ import { SCHEMA_VERSION, type SessionFile } from "@/lib/session/events";
 import { fetchSession } from "@/lib/sources/replay";
 import type { SessionSummary } from "@/lib/store/types";
 import { cn, downloadFile, formatDuration, usd } from "@/lib/utils";
+import { useAdmin } from "@/lib/useAdmin";
 import { visitorId } from "@/lib/visitor";
 
 const OUTCOME_BADGE: Record<string, { tone: "green" | "amber" | "red" | "neutral" | "sky"; label: string }> = {
@@ -20,7 +21,18 @@ const OUTCOME_BADGE: Record<string, { tone: "green" | "amber" | "red" | "neutral
 };
 const MODE_LABEL: Record<string, string> = { play: "Played", "watch-rookie": "Watch Rookie", "watch-pro": "Watch Pro" };
 
-function RowActions({ row, onDownload }: { row: SessionSummary; onDownload: (r: SessionSummary) => Promise<void> }) {
+function RowActions({
+  row,
+  onDownload,
+  onDelete,
+  deleting,
+}: {
+  row: SessionSummary;
+  onDownload: (r: SessionSummary) => Promise<void>;
+  /** Only passed for admins, and never for built-in featured sessions. */
+  onDelete?: (r: SessionSummary) => Promise<void>;
+  deleting?: boolean;
+}) {
   return (
     <div className="flex shrink-0 justify-end gap-1">
       <Link href={`/replay/${row.id}`} className={buttonVariants({ size: "sm" })}>
@@ -34,6 +46,11 @@ function RowActions({ row, onDownload }: { row: SessionSummary; onDownload: (r: 
       <Button size="sm" variant="ghost" onClick={() => void onDownload(row)} title="Download JSON">
         ⬇
       </Button>
+      {onDelete && (
+        <Button size="sm" variant="danger" onClick={() => void onDelete(row)} disabled={deleting} title="Permanently delete this session">
+          {deleting ? "Deleting…" : "Delete"}
+        </Button>
+      )}
     </div>
   );
 }
@@ -47,6 +64,9 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
   const [next, setNext] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const admin = useAdmin() === true;
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const pinned = featured.filter((f) => (tab === "all" || f.scenarioId === tab) && (!mode || f.mode === mode) && (!outcome || f.outcome === outcome) && who === "everyone");
 
@@ -60,6 +80,8 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
       if (outcome) qs.set("outcome", outcome);
       if (who === "mine") qs.set("mine", visitorId());
       if (cursor) qs.set("cursor", cursor);
+      // The public list is CDN-cached; admins just deleted things and need a fresh one.
+      if (admin) qs.set("_", String(Date.now()));
       try {
         const res = await fetch(`/api/sessions?${qs}`);
         if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Could not load history");
@@ -72,7 +94,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         setLoading(false);
       }
     },
-    [tab, mode, outcome, who],
+    [tab, mode, outcome, who, admin],
   );
 
   useEffect(() => {
@@ -89,6 +111,23 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
     if (!f) return;
     downloadFile(`clientarena-${row.scenarioId}-${row.id}.json`, JSON.stringify({ ...f, schemaVersion: f.schemaVersion ?? SCHEMA_VERSION }, null, 1));
   };
+
+  const remove = async (row: SessionSummary) => {
+    const title = getScenario(row.scenarioId)?.title ?? row.scenarioId;
+    if (!window.confirm(`Permanently delete this session (${title}, ${new Date(row.createdAt).toLocaleString()})?\n\nThis removes its replay and debrief for good and cannot be undone.`)) return;
+    setDeleting(row.id);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/admin/sessions/${encodeURIComponent(row.id)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Could not delete the session");
+      setItems((prev) => prev.filter((r) => r.id !== row.id));
+    } catch (err) {
+      setDeleteError((err as Error).message);
+    } finally {
+      setDeleting(null);
+    }
+  };
+  const deleteProps = (r: SessionSummary) => (admin && !r.featured ? { onDelete: remove, deleting: deleting === r.id } : {});
 
   const rows = [...pinned, ...items];
 
@@ -129,6 +168,8 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         </select>
       </div>
 
+      {deleteError && <p className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-sm text-rose-200">{deleteError}</p>}
+
       <Card className="mt-4 overflow-x-auto">
         <div className="divide-y divide-ink-800/80 md:hidden">
           {rows.map((r) => {
@@ -152,7 +193,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
                     <span className="text-amber-300">−{usd(r.leakedUsd)}</span>
                     <span className="text-ink-300">{r.overallScore ?? "—"} pts</span>
                   </div>
-                  <RowActions row={r} onDownload={download} />
+                  <RowActions row={r} onDownload={download} {...deleteProps(r)} />
                 </div>
               </div>
             );
@@ -199,7 +240,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
                   <td className="px-2 py-2.5 text-right font-mono text-ink-200">{r.overallScore ?? "—"}</td>
                   <td className="px-2 py-2.5 text-right text-ink-400">{formatDuration(r.durationMs)}</td>
                   <td className="px-4 py-2.5">
-                    <RowActions row={r} onDownload={download} />
+                    <RowActions row={r} onDownload={download} {...deleteProps(r)} />
                   </td>
                 </tr>
               );

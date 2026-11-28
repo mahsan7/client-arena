@@ -144,4 +144,9 @@ export class FileStore implements SessionStore {
     file.session.hidden = true;
     await this.write(file);
   }
+
+  async delete(sessionId: string) {
+    const p = await this.findPath(sessionId);
+    if (p) await fs.unlink(p);
+  }
 }

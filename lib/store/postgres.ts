@@ -158,4 +158,9 @@ export class PostgresStore implements SessionStore {
   async hide(sessionId: string) {
     await this.sql.query(`update sessions set hidden = true where id = $1`, [sessionId]);
   }
+
+  /** session_events rows go with it via `on delete cascade`. */
+  async delete(sessionId: string) {
+    await this.sql.query(`delete from sessions where id = $1`, [sessionId]);
+  }
 }

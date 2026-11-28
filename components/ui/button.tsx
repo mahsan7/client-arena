@@ -12,6 +12,7 @@ const buttonVariants = cva(
         outline: "border border-ink-600 bg-transparent text-ink-100 hover:bg-ink-800",
         ghost: "text-ink-300 hover:bg-ink-800 hover:text-ink-100",
         violet: "bg-violet-500/90 text-white hover:bg-violet-400",
+        danger: "bg-rose-500/15 text-rose-200 border border-rose-500/40 hover:bg-rose-500/25",
       },
       size: {
         default: "h-9 px-4",

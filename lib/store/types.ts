@@ -41,6 +41,8 @@ export interface SessionStore {
   list(filter: ListFilter): Promise<{ items: SessionSummary[]; next?: string }>;
   get(sessionId: string): Promise<{ meta: SessionSummary; events: SessionEvent[] } | null>;
   hide(sessionId: string): Promise<void>;
+  /** Permanently removes the session and its events. No-op if it doesn't exist. */
+  delete(sessionId: string): Promise<void>;
 }
 
 export const ABANDONED_AFTER_MS = 30 * 60 * 1000;

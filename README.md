@@ -120,7 +120,7 @@ Without an LLM key, sessions won't start and the user is told to set one. To try
 | `LLM_TOOL_MODE` | no | `json` to force the JSON tool protocol instead of native tool calls |
 | `LITELLM_SKIP_TEMPERATURE` | no | `1` for models that reject `temperature` |
 | `DATABASE_URL` | no | Neon Postgres. Without it, sessions are saved to JSON files (on Vercel, `/tmp`, which is not durable) |
-| `ADMIN_TOKEN` | no | Enables `POST /api/admin/sessions/[id]/hide` with `Authorization: Bearer …` |
+| `ADMIN_TOKEN` | no | Enables admin access. Visit `/admin` (not linked anywhere) and sign in with it. You're sent to the home page, and History then shows a Delete button on every session, which permanently deletes it. Scripts can use `Authorization: Bearer …` with `POST /api/admin/sessions/[id]/hide` or `DELETE /api/admin/sessions/[id]` |
 
 ## Deploy (Vercel + Neon)
 
