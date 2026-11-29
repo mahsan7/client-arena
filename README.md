@@ -16,7 +16,7 @@ with **zero AI calls**.
 
 | Page | What it shows |
 |---|---|
-| `/` | The pitch, four headline scenarios and the agent team |
+| `/` | The pitch, an animated Agent Ops walkthrough of one turn (Rookie vs Pro), the orchestration patterns, the agent team and four headline scenarios |
 | `/scenarios` | All 12 scenarios. **Play** one yourself, or **Watch Rookie / Watch Pro** (a Trainee Bot plays) |
 | `/agents` | What each agent does and which tools it calls |
 | `/play/[scenario]` | Live session: chat, case file, Agent Ops timeline, live graph, X-Ray (patience and hidden goals) |
