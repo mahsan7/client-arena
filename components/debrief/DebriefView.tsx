@@ -156,7 +156,7 @@ export function DebriefView({
         </div>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className={`grid gap-5 ${d.worst && d.best ? "lg:grid-cols-2" : ""}`}>
         {d.worst && (
           <Card>
             <CardHeader>
@@ -217,22 +217,29 @@ export function DebriefView({
             <CardTitle>Coaching</CardTitle>
           </CardHeader>
           <div className="space-y-3 p-4 text-sm">
-            <div>
-              <div className="mb-1 text-xs font-semibold text-emerald-300">Strengths</div>
-              <ul className="list-disc space-y-0.5 pl-4 text-ink-200">
-                {d.strengths.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <div className="mb-1 text-xs font-semibold text-amber-300">To improve</div>
-              <ul className="list-disc space-y-0.5 pl-4 text-ink-200">
-                {d.improvements.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
+            {d.strengths.length === 0 && d.improvements.length === 0 && (
+              <p className="text-xs text-ink-400">Coaching notes couldn’t be generated for this session. The weakest-reply feedback above still applies.</p>
+            )}
+            {d.strengths.length > 0 && (
+              <div>
+                <div className="mb-1 text-xs font-semibold text-emerald-300">Strengths</div>
+                <ul className="list-disc space-y-0.5 pl-4 text-ink-200">
+                  {d.strengths.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {d.improvements.length > 0 && (
+              <div>
+                <div className="mb-1 text-xs font-semibold text-amber-300">To improve</div>
+                <ul className="list-disc space-y-0.5 pl-4 text-ink-200">
+                  {d.improvements.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="rounded-lg bg-ink-850 p-2.5 text-xs text-ink-300">
               <span className="font-semibold text-ink-200">Manager note: </span>
               {d.managerNote}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { runAgent } from "@/lib/llm";
 import { SCENARIOS, allGoals } from "@/data/scenarios";
+import { searchPlaybook } from "@/data/playbook";
 import type { OutcomeResult } from "@/lib/engine/outcome";
 import { RUBRIC_LABELS, RUBRIC_SKILLS } from "@/lib/types";
 import { usd } from "@/lib/utils";
@@ -66,35 +67,90 @@ Triggers hit: ${ctx.state.triggersHit.join(", ") || "none"}`,
 }
 
 const RewriteSchema = z.object({
-  bestRewrite: z.string().describe("How a pro would say the best reply, max 80 words"),
-  worstRewrite: z.string().describe("How a pro would say the weakest reply, max 80 words"),
+  rewrite: z.string().describe("The pro's version of this reply, spoken aloud, max 80 words"),
 });
+
+// Scenario-neutral last resort, only used if the model keeps echoing the trainee's own words.
+const GENERIC_WORST_REWRITE =
+  "I hear you, and I'm sorry for the impact this has had. Let me own our side of it first, then walk you through what we know. I'll give you a clear plan with dates today and confirm it in writing.";
+
+function words(s: string) {
+  return new Set(s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean));
+}
+
+/** Word-overlap similarity (0-1). Used to detect "rewrites" that are just the original with typos fixed. */
+function similarity(a: string, b: string) {
+  const A = words(a);
+  const B = words(b);
+  if (!A.size || !B.size) return 0;
+  let shared = 0;
+  A.forEach((w) => B.has(w) && shared++);
+  return shared / Math.max(A.size, B.size);
+}
+
+const REWRITE_SYSTEM =
+  "You are an expert account manager coaching a trainee. Write what a seasoned pro would say in that exact moment of the call: warm, specific, using the real facts of the case, acknowledging the client's pain, owning your side without being defensive, offering concrete options or next steps with dates, protecting margin. " +
+  "Speak as the trainee would, in first person, to the client. NEVER copy, lightly edit or fix typos in the trainee's wording: change the substance and approach, not just the polish. Natural spoken language, under 80 words.";
 
 export async function writeRewrites(ctx: AgentCtx, m: Moments) {
   const text = (turn: number) => ctx.state.transcript.find((l) => l.speaker === "trainee" && l.turn === turn)?.text ?? "";
   const best = text(m.bestTurn);
   const worst = text(m.worstTurn);
-  return withAgent(
-    ctx.emit,
-    { agent: "debrief", node: "rewriteAgent", label: "Rewrite agent: how a pro would say it" },
-    async () => {
-      const out = await runAgent({
+  const { scenario } = ctx;
+
+  // Same grounding for both rewrites: the timeline facts and the playbook techniques that apply to the moment.
+  const facts = scenario.caseFile.projectLog.map((l) => `- ${l.date}: ${l.entry}`).join("\n");
+  const techniquesFor = (query: string) =>
+    searchPlaybook(`${scenario.category} ${query}`, 3)
+      .map((t) => `- ${t.name}: ${t.how} Example: "${t.example}"`)
+      .join("\n");
+
+  // One focused call per reply, so the weak reply gets the same effort as the strong one.
+  const rewriteOne = async (kind: "best" | "worst", reply: string, why: string): Promise<string> => {
+    if (!reply) return "";
+    const brief =
+      kind === "best"
+        ? "This was the trainee's STRONGEST reply. Keep what worked and make it even sharper: tighter, more specific, with a concrete commitment."
+        : "This was the trainee's WEAKEST reply. Fix exactly what went wrong (see the reason below) and show the trainee what to say instead.";
+    const attempt = (extra: string) =>
+      runAgent({
         agent: "debrief",
         emit: ctx.emit,
-        temperature: 0.4,
-        maxTokens: 500,
-        system: "You are an expert account manager rewriting a trainee's replies the way a pro would say them: warm, specific, owning their side, offering options, protecting margin. Keep each rewrite natural and under 80 words.",
-        prompt: `Scenario: ${ctx.scenario.title}. ${ctx.scenario.briefing.situation}
+        temperature: 0.5,
+        maxTokens: 400,
+        system: REWRITE_SYSTEM,
+        prompt: `Scenario: ${scenario.title}. ${scenario.briefing.situation}
+
+Case facts you may use:
+${facts}
+
+Playbook techniques that apply:
+${techniquesFor(`${why} ${reply}`)}
 
 Transcript:
 ${fullTranscript(ctx)}
 
-Best reply (turn ${m.bestTurn}): """${best}"""
-Weakest reply (turn ${m.worstTurn}): """${worst}"""`,
-        final: { name: "submit_rewrites", description: "Submit pro rewrites", schema: RewriteSchema },
-        mock: () => ({ bestRewrite: `${best} And I'll confirm it in writing today.`, worstRewrite: "I hear you. Let me own our part, give you two options with dates and costs, and confirm in writing today." }),
+${brief}
+Reply to rewrite: """${reply}"""
+Observer's note: ${why}${extra}`,
+        final: { name: "submit_rewrite", description: "Submit the pro rewrite", schema: RewriteSchema },
+        mock: () => ({ rewrite: kind === "best" ? `${reply} And I'll confirm it in writing today.` : GENERIC_WORST_REWRITE }),
       });
-      return { output: { ...out, best, worst }, summary: "Pro rewrites ready" };
+
+    let out = (await attempt("")).rewrite;
+    if (kind === "worst" && (!out.trim() || similarity(out, reply) > 0.7)) {
+      out = (await attempt("\n\nYour previous attempt was nearly identical to the trainee's words. Write a genuinely different reply that fixes the problem in the observer's note.")).rewrite;
+      if (!out.trim() || similarity(out, reply) > 0.7) out = GENERIC_WORST_REWRITE;
+    }
+    return out;
+  };
+
+  return withAgent(
+    ctx.emit,
+    { agent: "debrief", node: "rewriteAgent", label: "Rewrite agent: how a pro would say it" },
+    async () => {
+      const [bestRewrite, worstRewrite] = await Promise.all([rewriteOne("best", best, m.bestWhy), rewriteOne("worst", worst, m.worstWhy)]);
+      return { output: { bestRewrite, worstRewrite, best, worst }, summary: "Pro rewrites ready" };
     },
     () => ({ output: { bestRewrite: "", worstRewrite: "", best, worst }, summary: "Skipped rewrites" }),
   );

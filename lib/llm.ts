@@ -180,8 +180,15 @@ export async function runAgent<S extends z.ZodTypeAny>(o: RunAgentOptions<S>): P
   return runJson(o, tools);
 }
 
+/**
+ * Tool-call arguments are JSON, and a tight maxTokens truncates them mid-string (e.g. the debrief report card), so the
+ * call never validates and every retry fails the same way. Treat maxTokens as a soft hint and always leave headroom.
+ */
+const NATIVE_MIN_TOKENS = 1200;
+
 async function runNative<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: AgentTool[]): Promise<z.infer<S>> {
-  const llm = model({ temperature: o.temperature, maxTokens: o.maxTokens });
+  const llm = model({ temperature: o.temperature, maxTokens: Math.max(o.maxTokens ?? 0, NATIVE_MIN_TOKENS) });
+  let lastIssue = "";
   const asLc = (t: { name: string; description: string; schema: z.ZodTypeAny }) =>
     tool(async () => "", { name: t.name, description: t.description, schema: t.schema as z.ZodObject<z.ZodRawShape> });
   const finalTool = asLc(o.final);
@@ -210,6 +217,7 @@ async function runNative<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: A
     if (finalCall) {
       const parsed = parseFinal(o.final, finalCall.args);
       if (parsed.ok) return parsed.value;
+      lastIssue = `invalid args (finish_reason=${String(ai.response_metadata?.finish_reason)}): ${parsed.error}`;
       messages.push(ai);
       for (const c of calls) {
         messages.push(new ToolMessage({ tool_call_id: c.id ?? `c${++callCounter}`, content: c === finalCall ? `Invalid arguments: ${parsed.error}. Call ${o.final.name} again with valid arguments.` : "skipped" }));
@@ -223,6 +231,7 @@ async function runNative<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: A
       messages.push(new ToolMessage({ tool_call_id: id, content: JSON.stringify(truncate(result)) }));
     }
   }
+  console.error(`[llm] ${o.agent} native tool call gave up: ${lastIssue || "model never called the final tool"}`);
   throw new Error(`${o.agent}: no valid ${o.final.name} call`);
 }
 

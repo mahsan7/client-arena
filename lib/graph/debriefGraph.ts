@@ -45,6 +45,17 @@ async function assembleNode(state: DebriefGraphState, config: LangGraphRunnableC
   const r = state.rewritesOut!;
   const rep = state.reportOut!;
   const hasTurns = state.session.rubric.length > 0;
+  // With a single trainee turn (or if both picks land on the same turn) a reply can't be both best and weakest.
+  // Show it once, labelled by how it actually scored.
+  const sameTurn = hasTurns && m.bestTurn === m.worstTurn;
+  let showBest = hasTurns && Boolean(r.best);
+  let showWorst = hasTurns && Boolean(r.worst);
+  if (sameTurn) {
+    const scores = Object.values(state.session.rubric.find((x) => x.turn === m.bestTurn)?.scores ?? {});
+    const avgScore = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
+    if (avgScore >= 2) showWorst = false;
+    else showBest = false;
+  }
   const debrief: Debrief = {
     outcome: o.outcome,
     retainedUsd: o.retainedUsd,
@@ -54,8 +65,8 @@ async function assembleNode(state: DebriefGraphState, config: LangGraphRunnableC
     headline: rep.headline,
     summary: rep.summary,
     keyMoments: m.keyMoments,
-    best: hasTurns && r.best ? { turn: m.bestTurn, text: r.best, why: m.bestWhy, proRewrite: r.bestRewrite } : undefined,
-    worst: hasTurns && r.worst ? { turn: m.worstTurn, text: r.worst, why: m.worstWhy, proRewrite: r.worstRewrite } : undefined,
+    best: showBest ? { turn: m.bestTurn, text: r.best, why: m.bestWhy, proRewrite: r.bestRewrite } : undefined,
+    worst: showWorst ? { turn: m.worstTurn, text: r.worst, why: m.worstWhy, proRewrite: r.worstRewrite } : undefined,
     strengths: rep.strengths,
     improvements: rep.improvements,
     nextScenario: { id: rep.nextScenarioId, reason: rep.nextScenarioReason },
