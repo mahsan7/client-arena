@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { SCENARIOS, getScenario } from "@/data/scenarios";
-import { Badge, Card, Skeleton, Tabs } from "@/components/ui/primitives";
+import { Badge, Card, Skeleton } from "@/components/ui/primitives";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SCHEMA_VERSION, type SessionFile } from "@/lib/session/events";
 import { fetchSession } from "@/lib/sources/replay";
 import type { SessionSummary } from "@/lib/store/types";
 import { cn, downloadFile, formatDuration, usd } from "@/lib/utils";
 import { useAdmin } from "@/lib/useAdmin";
-import { historyVersion, visitorId } from "@/lib/visitor";
+import { historyVersion } from "@/lib/visitor";
 
 const OUTCOME_BADGE: Record<string, { tone: "green" | "amber" | "red" | "neutral" | "sky"; label: string }> = {
   saved: { tone: "green", label: "Saved" },
@@ -57,7 +57,6 @@ function RowActions({
 
 export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
   const [tab, setTab] = useState<string>("all");
-  const [who, setWho] = useState<"everyone" | "mine">("everyone");
   const [mode, setMode] = useState("");
   const [outcome, setOutcome] = useState("");
   const [items, setItems] = useState<SessionSummary[]>([]);
@@ -68,7 +67,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const pinned = featured.filter((f) => (tab === "all" || f.scenarioId === tab) && (!mode || f.mode === mode) && (!outcome || f.outcome === outcome) && who === "everyone");
+  const pinned = featured.filter((f) => (tab === "all" || f.scenarioId === tab) && (!mode || f.mode === mode) && (!outcome || f.outcome === outcome));
 
   const load = useCallback(
     async (cursor?: string) => {
@@ -78,7 +77,6 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
       if (tab !== "all") qs.set("scenarioId", tab);
       if (mode) qs.set("mode", mode);
       if (outcome) qs.set("outcome", outcome);
-      if (who === "mine") qs.set("mine", visitorId());
       if (cursor) qs.set("cursor", cursor);
       // The public list is CDN-cached; admins just deleted things and need a fresh one.
       if (admin) qs.set("_", String(Date.now()));
@@ -96,7 +94,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         setLoading(false);
       }
     },
-    [tab, mode, outcome, who, admin],
+    [tab, mode, outcome, admin],
   );
 
   useEffect(() => {
@@ -146,15 +144,14 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Tabs value={tab} onChange={setTab} items={[{ value: "all", label: "All" }, ...SCENARIOS.map((s) => ({ value: s.id, label: s.title.replace(/^The /, "") }))]} />
-        <Tabs
-          value={who}
-          onChange={setWho}
-          items={[
-            { value: "everyone", label: "Everyone" },
-            { value: "mine", label: "Mine" },
-          ]}
-        />
+        <select value={tab} onChange={(e) => setTab(e.target.value)} className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-2 text-xs text-ink-200">
+          <option value="all">All scenarios</option>
+          {SCENARIOS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title.replace(/^The /, "")}
+            </option>
+          ))}
+        </select>
         <select value={mode} onChange={(e) => setMode(e.target.value)} className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-2 text-xs text-ink-200">
           <option value="">All modes</option>
           <option value="play">Played</option>
