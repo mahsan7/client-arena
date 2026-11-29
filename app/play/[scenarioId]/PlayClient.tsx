@@ -15,7 +15,7 @@ import { SCHEMA_VERSION, type SessionEvent } from "@/lib/session/events";
 import { applyEvent, initialState, toWireState, type SessionState } from "@/lib/session/reducer";
 import { NO_KEY_MESSAGE } from "@/lib/messages";
 import { streamPost } from "@/lib/sources/live";
-import { DEFAULT_MODEL, MODEL_OPTIONS, isModelId, type ModelId } from "@/lib/models";
+import { DEFAULT_MODEL, MODEL_NOTES, MODEL_OPTIONS, isModelId, type ModelId } from "@/lib/models";
 import type { Mode } from "@/lib/types";
 import { cn, downloadFile, usd } from "@/lib/utils";
 import { markHistoryChanged, visitorId } from "@/lib/visitor";
@@ -415,6 +415,11 @@ function Briefing({
                 </option>
               ))}
             </select>
+            {MODEL_NOTES[llmModel] && (
+              <p role="note" className="mt-2 text-xs text-amber-300">
+                {MODEL_NOTES[llmModel]}
+              </p>
+            )}
             <Button size="lg" className="mt-4 w-full" onClick={onStart} disabled={starting}>
               {starting ? "Director is setting the stage…" : mode === "play" ? "Start session" : "Start watching"}
             </Button>

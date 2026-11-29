@@ -4,6 +4,12 @@ export const MODEL_OPTIONS = [
   { id: "claude-sonnet-5-5", label: "claude-sonnet-5-5" },
 ] as const;
 
+/** Shown under the model dropdown when that model is selected. */
+export const MODEL_NOTES: Partial<Record<string, string>> = {
+  "claude-sonnet-5-5":
+    "claude-haiku works fine for this. claude-sonnet-5-5 is more expensive and consumes more credits, so we recommend using claude-haiku.",
+};
+
 export type ModelId = (typeof MODEL_OPTIONS)[number]["id"];
 
 export const DEFAULT_MODEL: ModelId = "claude-haiku";
