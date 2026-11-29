@@ -75,7 +75,7 @@ export default function Home() {
         </div>
         <div className="mt-6 flex justify-center">
           <Link href="/scenarios" className={buttonVariants({ variant: "secondary" })}>
-            Explore all {SCENARIOS.length} scenarios →
+            Explore all scenarios →
           </Link>
         </div>
       </section>
