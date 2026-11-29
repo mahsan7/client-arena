@@ -22,7 +22,7 @@ export default async function HowItWorks() {
           it is the real orchestration, not a drawing of it. The session view highlights the running node live.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link href="/play/free-feature?mode=watch-pro" className={buttonVariants()}>
+          <Link href="/scenarios" className={buttonVariants()}>
             Watch it run live
           </Link>
           <Link href="/history" className={buttonVariants({ variant: "secondary" })}>

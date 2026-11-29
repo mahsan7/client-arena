@@ -27,10 +27,10 @@ export default function Home() {
             <span className="text-rose-300">lost</span> or <span className="text-amber-300">gave away for free</span>.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/play/free-feature" className={buttonVariants({ size: "lg" })}>
+            <Link href="/scenarios" className={buttonVariants({ size: "lg" })}>
               Start a showdown
             </Link>
-            <Link href="/play/free-feature?mode=watch-pro" className={buttonVariants({ size: "lg", variant: "secondary" })}>
+            <Link href="/scenarios" className={buttonVariants({ size: "lg", variant: "secondary" })}>
               Watch a Pro handle it
             </Link>
             <Link href="/how-it-works" className={buttonVariants({ size: "lg", variant: "ghost" })}>
