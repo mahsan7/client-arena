@@ -14,7 +14,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { SCHEMA_VERSION, type SessionEvent } from "@/lib/session/events";
 import { applyEvent, initialState, toWireState, type SessionState } from "@/lib/session/reducer";
 import { NO_KEY_MESSAGE } from "@/lib/messages";
-import { getMockMode, useMockMode } from "@/lib/mockMode";
 import { streamPost } from "@/lib/sources/live";
 import { DEFAULT_MODEL, MODEL_OPTIONS, isModelId, type ModelId } from "@/lib/models";
 import type { Mode } from "@/lib/types";
@@ -37,10 +36,9 @@ export function PlayClient({
   const scenario = getScenario(scenarioId)!;
   const router = useRouter();
   const health = useHealth();
-  const mockOn = useMockMode();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [llmModel, setLlmModel] = useState<ModelId>(DEFAULT_MODEL);
-  /** What the server actually ran this session on (the pick, the server default, or "mock"). */
+  /** What the server actually ran this session on (the pick or the server default). */
   const [sessionModel, setSessionModel] = useState<string | undefined>();
   const [phase, setPhase] = useState<Phase>("briefing");
   const [state, setState] = useState<SessionState>(initialState);
@@ -137,12 +135,11 @@ export function PlayClient({
 
   const start = useCallback(async () => {
     setError(null);
-    const mockOn = getMockMode();
-    if (!mockOn && health?.configured === false) {
+    if (health?.configured === false) {
       setError({ message: NO_KEY_MESSAGE });
       return;
     }
-    if (!mockOn && mode !== "play" && health && !health.llm) {
+    if (mode !== "play" && health && !health.llm) {
       switchToRecorded("Live AI is offline.");
       return;
     }
@@ -196,7 +193,7 @@ export function PlayClient({
         starting={phase === "starting"}
         onStart={start}
         error={error?.message}
-        keyMissing={!mockOn && health?.configured === false}
+        keyMissing={health?.configured === false}
         hasRecorded={featured.pro || featured.rookie}
         state={state}
       />
@@ -430,7 +427,7 @@ function Briefing({
             )}
             {keyMissing && !error && (
               <p className="mt-3 text-xs text-amber-300">
-                No LLM API key is set, so sessions can&apos;t start. Turn on Mock responses in the header to try the app without one.{" "}
+                No LLM API key is set, so sessions can&apos;t start.{" "}
                 {hasRecorded ? (
                   <Link href={`/replay/${featuredId(scenarioId, "pro")}?recorded=1`} className="underline">
                     Or watch a recorded session.

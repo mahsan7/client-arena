@@ -201,7 +201,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
                   <div>
                     <div className="text-sm font-medium text-ink-100">{getScenario(r.scenarioId)?.title ?? r.scenarioId}</div>
                     <div className="text-xs text-ink-400">
-                      {MODE_LABEL[r.mode] ?? r.mode} · {r.model ? `${r.model === "mock" ? "Mock" : r.model} · ` : ""}{r.turns} turns ·{" "}
+                      {MODE_LABEL[r.mode] ?? r.mode} · {r.model ? `${r.model} · ` : ""}{r.turns} turns ·{" "}
                       {r.featured ? "Featured" : new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     </div>
                   </div>
@@ -253,7 +253,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
                   </td>
                   <td className="px-2 py-2.5 text-ink-100">{getScenario(r.scenarioId)?.title ?? r.scenarioId}</td>
                   <td className="px-2 py-2.5 text-ink-300">{MODE_LABEL[r.mode] ?? r.mode}</td>
-                  <td className="px-2 py-2.5 font-mono text-xs text-ink-300">{r.model ? (r.model === "mock" ? "Mock" : r.model) : "—"}</td>
+                  <td className="px-2 py-2.5 font-mono text-xs text-ink-300">{r.model ?? "—"}</td>
                   <td className="px-2 py-2.5">
                     <Badge tone={ob.tone}>{ob.label}</Badge>
                   </td>

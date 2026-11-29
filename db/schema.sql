@@ -4,7 +4,7 @@ create table if not exists sessions (
   mode            text not null,              -- play | watch-rookie | watch-pro
   status          text not null,              -- live | completed (abandoned = live and idle > 30 min)
   visitor_id      text,                       -- anonymous browser id, powers the "Mine" filter
-  model           text,                       -- LLM that ran the session ("mock" for mock responses); null on old rows
+  model           text,                       -- LLM that ran the session; null on old rows
   schema_version  int  not null default 1,
   turns           int  not null default 0,
   outcome         text,                       -- saved | at_risk | lost

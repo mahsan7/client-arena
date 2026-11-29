@@ -30,7 +30,6 @@ ${scenario.hidden.variations.map((v, i) => `${i}: ${v}`).join("\n")}
 Twist (default turn ${scenario.twist.defaultTurn}): ${scenario.twist.text}
 Pick a variation and a twist turn between 2 and 4.`,
         final: { name: "set_plan", description: "Lock in the session plan", schema: PlanSchema },
-        mock: () => ({ variationIndex: 0, twistTurn: scenario.twist.defaultTurn, focus: "Staying calm while protecting margin." }),
       });
       const idx = Math.max(0, Math.min(scenario.hidden.variations.length - 1, Math.round(out.variationIndex)));
       const plan: Plan = {
@@ -85,7 +84,6 @@ Conversation:
 ${formatTranscript(scenario, state, 8)}
 [turn ${turn}] Account manager: ${traineeMessage}`,
         final: { name: "decide", description: "Decide the next beat of the session", schema: DecisionSchema },
-        mock: () => ({ action: (!state.twistFired && turn >= plan.twistTurn ? "twist" : "continue") as "twist" | "continue", reason: "Following the plan." }),
       });
 
       let action: DirectorDecision["action"] = out.action;

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Swords } from "lucide-react";
-import { HealthDot, StatusBanner, MockToggle } from "@/components/HealthDot";
+import { HealthDot, StatusBanner } from "@/components/HealthDot";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { themeInitScript } from "@/lib/themeScript";
 import "./globals.css";
@@ -54,7 +54,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </Link>
             </nav>
             <div className="ml-auto flex items-center gap-2 sm:gap-4">
-              <MockToggle />
               <HealthDot />
               <Link href="/credits" className="rounded-md px-2 py-1.5 text-[13px] text-ink-300 hover:bg-ink-800 hover:text-ink-100 sm:px-2.5 sm:text-sm">
                 Credits

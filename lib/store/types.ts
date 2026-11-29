@@ -1,7 +1,7 @@
 import type { SessionEvent } from "@/lib/session/events";
 import type { Mode, Outcome } from "@/lib/types";
 
-/** `model` is the LLM that ran the session ("mock" when mock responses were on). Absent on sessions saved before this was tracked. */
+/** `model` is the LLM that ran the session. Absent on sessions saved before this was tracked. */
 export type NewSession = { id: string; scenarioId: string; mode: Mode; visitorId?: string; model?: string };
 
 export type SessionStatus = "live" | "completed" | "abandoned";

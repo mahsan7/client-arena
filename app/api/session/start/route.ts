@@ -1,5 +1,5 @@
 import { getScenario } from "@/data/scenarios";
-import { badRequest, rateLimited, record, requestedModel, requireLlm, withMock } from "@/lib/server/http";
+import { badRequest, rateLimited, record, requestedModel, requireLlm, withModel } from "@/lib/server/http";
 import { newSessionId, runStart } from "@/lib/session/runner";
 import { ndjsonResponse } from "@/lib/session/stream";
 import { getStore } from "@/lib/store";
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!body?.scenarioId || !getScenario(body.scenarioId)) return badRequest("Unknown scenario");
   const mode = MODES.includes(body.mode as Mode) ? (body.mode as Mode) : "play";
   if (rateLimited(req, "start", 10)) return badRequest("Too many sessions started. Wait a minute.", 429);
-  const noLlm = requireLlm(req);
+  const noLlm = requireLlm();
   if (noLlm) return noLlm;
 
   const sessionId = newSessionId();
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     created = false;
   }
 
-  return ndjsonResponse(withMock(req, async (send) => {
+  return ndjsonResponse(withModel(req, async (send) => {
     const events = await runStart({ sessionId, scenarioId: body.scenarioId!, mode }, (event) => send({ event }));
     const saved = created && (await record(sessionId, events));
     send({ meta: { saved, model } });

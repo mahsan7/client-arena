@@ -7,18 +7,15 @@ import type { AgentName, DraftEvent } from "@/lib/session/events";
 
 export type Emit = (e: DraftEvent) => void;
 
-/** Per-request mock opt-in (`x-mock-llm` header) and model choice (`x-llm-model` header), set by `withMock`. */
-const mockContext = new AsyncLocalStorage<{ mock: boolean; model?: string }>();
-export const runWithMock = <T>(mock: boolean, fn: () => T, model?: string): T => mockContext.run({ mock, model }, fn);
+/** Per-request model choice (`x-llm-model` header), set by `withModel`. */
+const modelContext = new AsyncLocalStorage<{ model?: string }>();
+export const runWithModel = <T>(fn: () => T, model?: string): T => modelContext.run({ model }, fn);
 
 /** The model for this request: the player's pick if any, else the server's LITELLM_MODEL. */
-export const activeModel = () => mockContext.getStore()?.model ?? process.env.LITELLM_MODEL!;
+export const activeModel = () => modelContext.getStore()?.model ?? process.env.LITELLM_MODEL!;
 
-/** Mock agents run only when the user opts in (header toggle) or LLM_MOCK=1 is set (tests / offline dev). */
-export const isMock = () => process.env.LLM_MOCK === "1" || mockContext.getStore()?.mock === true;
 /** True when real LLM credentials are present. */
-export const llmKeyConfigured = () => Boolean(process.env.LITELLM_API_KEY && process.env.LITELLM_MODEL && process.env.LITELLM_BASE_URL);
-export const llmConfigured = () => isMock() || llmKeyConfigured();
+export const llmConfigured = () => Boolean(process.env.LITELLM_API_KEY && process.env.LITELLM_MODEL && process.env.LITELLM_BASE_URL);
 
 export const model = (opts: { temperature?: number; maxTokens?: number } = {}) =>
   new ChatOpenAI({
@@ -50,9 +47,6 @@ export type RunAgentOptions<S extends z.ZodTypeAny> = {
   temperature?: number;
   maxTokens?: number;
   maxToolRounds?: number;
-  mock: () => z.infer<S>;
-  /** Tool calls to replay in mock mode so Agent Ops looks the same offline. */
-  mockToolCalls?: { name: string; args: Record<string, unknown> }[];
 };
 
 /**
@@ -151,10 +145,6 @@ function isToolSupportError(err: unknown) {
  */
 export async function runAgent<S extends z.ZodTypeAny>(o: RunAgentOptions<S>): Promise<z.infer<S>> {
   const tools = o.tools ?? [];
-  if (isMock()) {
-    for (const c of o.mockToolCalls ?? []) await runTool({ agent: o.agent, emit: o.emit, tools }, c.name, c.args, `mock_${++callCounter}`);
-    return o.final.schema.parse(o.mock());
-  }
   const caps = capsFor();
   if (caps.toolMode === "native") {
     let failure: unknown;
@@ -284,7 +274,6 @@ You must finish by calling "${o.final.name}".`;
 
 /** Cheap reachability probe for /api/health. */
 export async function pingModel(): Promise<{ ok: boolean; model?: string; error?: string }> {
-  if (isMock()) return { ok: true, model: "mock" };
   if (!llmConfigured()) return { ok: false, error: "LiteLLM is not configured" };
   try {
     const res = await model({ maxTokens: 5, temperature: 0 }).invoke([new HumanMessage("Reply with OK.")]);

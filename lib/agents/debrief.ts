@@ -58,7 +58,6 @@ Observer scores per trainee turn:
 ${rubricText(ctx)}
 Triggers hit: ${ctx.state.triggersHit.join(", ") || "none"}`,
         final: { name: "submit_moments", description: "Submit key moments", schema: MomentsSchema },
-        mock: () => fallback,
       });
       return { output: out, summary: `${out.keyMoments.length} key moments; best turn ${out.bestTurn}, weakest turn ${out.worstTurn}` };
     },
@@ -134,7 +133,6 @@ ${brief}
 Reply to rewrite: """${reply}"""
 Observer's note: ${why}${extra}`,
         final: { name: "submit_rewrite", description: "Submit the pro rewrite", schema: RewriteSchema },
-        mock: () => ({ rewrite: kind === "best" ? `${reply} And I'll confirm it in writing today.` : GENERIC_WORST_REWRITE }),
       });
 
     let out = (await attempt("")).rewrite;
@@ -188,15 +186,6 @@ ${fullTranscript(ctx)}
 
 Pick the next scenario from: ${others.map((s) => `${s.id} (${s.category})`).join(", ")}.`,
         final: { name: "submit_report", description: "Submit the report card", schema: ReportSchema },
-        mock: () => ({
-          headline: outcome.outcome === "saved" ? "Account saved with margin intact" : "Room to grow under pressure",
-          summary: `The trainee finished with the account ${outcome.outcome.replace("_", " ")} and ${usd(outcome.leakedUsd)} in leaked margin.`,
-          strengths: ["Stayed professional"],
-          improvements: ["Offer concrete options with dates"],
-          nextScenarioId: others[0].id,
-          nextScenarioReason: "Practise a different kind of pressure.",
-          managerNote: "Review the weakest turn together.",
-        }),
       });
       const next = others.find((s) => s.id === out.nextScenarioId) ?? others[0];
       return { output: { ...out, nextScenarioId: next.id }, summary: out.headline };

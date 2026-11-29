@@ -36,12 +36,6 @@ ${formatTranscript(scenario, state, 10)}
 
 ${state.transcript.length === 0 ? "You open the call." : "Write your next message."} This is turn ${state.turn + 1} of 6.`,
         final: { name: "send_message", description: "Send your message to the client", schema: MessageSchema },
-        mock: () => ({
-          text:
-            persona === "pro"
-              ? `I hear you, and I want to get this right for you. Can I ask what's driving the timing? Then I'll lay out two concrete options with dates and costs, turn ${state.turn + 1}.`
-              : `Well, technically the contract says that's out of scope, but we'll try to squeeze it in for free, turn ${state.turn + 1}.`,
-        }),
       });
       return { output: out.text, summary: out.text.slice(0, 90) };
     },

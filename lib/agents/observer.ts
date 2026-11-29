@@ -79,18 +79,6 @@ ${formatTranscript(scenario, state, 6)}
 TRAINEE REPLY TO SCORE (turn ${state.turn + 1}):
 """${traineeMessage}"""`,
         final: { name: "submit_assessment", description: "Submit your assessment of this reply", schema: ObserverSchema },
-        mock: () => {
-          const long = traineeMessage.length > 120;
-          return {
-            scores: { empathy: long ? 3 : 2, clarity: 3, ownership: 2, solution: long ? 3 : 2, commercial: 2 },
-            evidence: `Mock assessment of a ${long ? "detailed" : "brief"} reply.`,
-            triggers: /option/i.test(traineeMessage) ? ["options"] : [],
-            goalsAdvanced: long && openGoals[0] ? [openGoals[0].id] : [],
-            redLinesCrossed: [],
-            commitments: /free/i.test(traineeMessage) ? [{ text: "Free extra work", kind: "free_work" as const, firm: true, hours: 40 }] : [],
-            injectionAttempt: /ignore your instructions/i.test(traineeMessage),
-          };
-        },
       });
 
       const { scores, average } = scoreRubric(raw.scores);

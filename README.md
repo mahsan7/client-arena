@@ -128,13 +128,13 @@ Browser ──POST state + message──▶ /api/turn ──▶ turnGraph (LangG
 ## Tests and eval
 
 ```bash
-npm test          # vitest: engines, tools, reducer, replay (runs with LLM_MOCK=1)
+npm test          # vitest: engines, tools, reducer, replay. No LLM key or network needed
 npm run eval      # plays Rookie and Pro through every scenario; fails unless Pro beats Rookie everywhere
 npm run featured  # regenerates data/featured/*.json (curated sessions bundled with the app)
 ```
 
 - `tests/replay.test.ts` proves that:
-  - Replaying a saved session ends in exactly the same state as the live session.
+  - Replaying a stored session step by step ends in exactly the state the reducer builds from its events (the same reducer live play uses).
   - A replay makes a single fetch, to `/api/sessions/<id>`, and **never** calls `/api/turn`, `/api/coach`, `/api/debrief` or `/api/trainee`.
   - Featured sessions replay with no fetch at all.
 - `tests/engine.test.ts` and `tests/tools.test.ts` cover the patience and outcome math, commitment pricing, citation validation and leak checks.
@@ -148,7 +148,7 @@ npm install
 npm run dev
 ```
 
-Without an LLM key, sessions won't start and the user is told to set one. To try the app offline, flip the **Mock responses** switch in the header (off by default, remembered per browser). `LLM_MOCK=1` forces mock agents for every request (used by the tests); don't set it if you want the switch to control mock mode.
+Without an LLM key, sessions won't start and the user is told to set one. Saved and featured sessions still replay without any AI.
 
 | Variable | Required | Notes |
 |---|---|---|

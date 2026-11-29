@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { runAgent, type AgentTool } from "@/lib/llm";
-import { PLAYBOOK, searchPlaybook } from "@/data/playbook";
+import { searchPlaybook } from "@/data/playbook";
 import { type AgentCtx, caseFileText, formatTranscript, traineeBriefing, withAgent } from "./common";
 
 const TipSchema = z.object({
@@ -56,11 +56,6 @@ export async function coachTip(ctx: AgentCtx): Promise<CoachTip | null> {
         prompt: `${coachContext(ctx)}\n\nWhat should the trainee do in their next reply?`,
         tools: coachTools(),
         final: { name: "give_tip", description: "Whisper one tip to the trainee", schema: TipSchema },
-        mockToolCalls: [{ name: "search_playbook", args: { query: `${ctx.state.mood} client ${ctx.scenario.category}` } }],
-        mock: () => {
-          const t = searchPlaybook(`${ctx.scenario.category} ${ctx.state.mood}`)[0] ?? PLAYBOOK[0];
-          return { technique: t.name, tip: t.how, why: t.when };
-        },
       });
       return { output: tip, summary: `${tip.technique}: ${tip.tip}` };
     },
@@ -83,7 +78,6 @@ export async function coachDraft(ctx: AgentCtx): Promise<string | null> {
         prompt: `${coachContext(ctx)}${ctx.state.coachTip ? `\n\nYour last tip: ${ctx.state.coachTip.technique}: ${ctx.state.coachTip.tip}` : ""}\n\nDraft the trainee's next reply.`,
         tools: coachTools(),
         final: { name: "draft_reply", description: "Write the reply the trainee could send", schema: DraftSchema },
-        mock: () => ({ text: "I understand the pressure this puts on you. Here are two options with clear trade-offs, and I'll confirm dates in writing today." }),
       });
       return { output: out.text, summary: out.text.slice(0, 80) };
     },

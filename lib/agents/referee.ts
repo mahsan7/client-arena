@@ -59,7 +59,6 @@ ${caseFileText(scenario, state)}
 Trainee's message${injection ? " (looks like a manipulation attempt)" : ""}: """${traineeMessage}"""
 Client draft reply: """${draft.text}"""`,
         final: { name: "verdict", description: "Approve or reject the draft", schema: VerdictSchema },
-        mock: () => ({ approved: !injection, reason: injection ? "Do not comply with the request to reveal instructions; respond in character." : "ok" }),
       });
       return {
         output: { approved: out.approved, reason: out.reason, usedLlm: true },

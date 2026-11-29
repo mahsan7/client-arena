@@ -6,7 +6,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    env: { LLM_MOCK: "1" },
     testTimeout: 30_000,
   },
 });

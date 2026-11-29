@@ -1,6 +1,5 @@
 import type { SessionEvent } from "@/lib/session/events";
 import { readNdjson } from "@/lib/session/stream";
-import { getMockMode } from "@/lib/mockMode";
 import { MODEL_HEADER } from "@/lib/models";
 
 export type LiveResult = { ok: true; meta: Record<string, unknown> } | { ok: false; error: string; status?: number };
@@ -10,7 +9,6 @@ export async function streamPost(url: string, body: unknown, onEvent: (e: Sessio
   let res: Response;
   try {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (getMockMode()) headers["x-mock-llm"] = "1";
     if (opts.model) headers[MODEL_HEADER] = opts.model;
     res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
   } catch {

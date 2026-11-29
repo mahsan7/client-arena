@@ -1,6 +1,6 @@
 import { getScenario } from "@/data/scenarios";
 import { NO_KEY_MESSAGE } from "@/lib/messages";
-import { llmConfigured, runWithMock } from "@/lib/llm";
+import { llmConfigured, runWithModel } from "@/lib/llm";
 import { MODEL_HEADER, isModelId } from "@/lib/models";
 import type { SessionEvent } from "@/lib/session/events";
 import type { SessionState } from "@/lib/session/reducer";
@@ -31,26 +31,22 @@ export function rateLimited(req: Request, key: string, maxPerMinute: number) {
   return recent.length > maxPerMinute;
 }
 
-export const MOCK_HEADER = "x-mock-llm";
-const wantsMock = (req: Request) => req.headers.get(MOCK_HEADER) === "1";
-
-/** Rejects unless a real LLM is configured, mock mode is forced by env, or this request opted into mock. */
-export function requireLlm(req: Request) {
-  return llmConfigured() || wantsMock(req) ? null : badRequest(NO_KEY_MESSAGE, 503);
+/** Rejects unless the server has LLM credentials configured. */
+export function requireLlm() {
+  return llmConfigured() ? null : badRequest(NO_KEY_MESSAGE, 503);
 }
 
-/** The model name this request will run on, for recording with the session: "mock", the player's pick, or the server default. */
+/** The model name this request will run on, for recording with the session: the player's pick or the server default. */
 export function requestedModel(req: Request): string | undefined {
-  if (process.env.LLM_MOCK === "1" || wantsMock(req)) return "mock";
   const picked = req.headers.get(MODEL_HEADER);
   return isModelId(picked) ? picked : process.env.LITELLM_MODEL;
 }
 
-/** Runs a streaming handler with this request's mock opt-in scoped to it (no leaking between requests). */
-export function withMock<A extends unknown[], R>(req: Request, fn: (...args: A) => Promise<R>) {
+/** Runs a streaming handler with this request's model pick scoped to it (no leaking between requests). */
+export function withModel<A extends unknown[], R>(req: Request, fn: (...args: A) => Promise<R>) {
   const picked = req.headers.get(MODEL_HEADER);
   const model = isModelId(picked) ? picked : undefined; // allowlist only; anything else falls back to LITELLM_MODEL
-  return (...args: A) => runWithMock(wantsMock(req), () => fn(...args), model);
+  return (...args: A) => runWithModel(() => fn(...args), model);
 }
 
 /** Light validation of the session state the browser sends back each turn. */

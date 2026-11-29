@@ -112,17 +112,5 @@ export async function clientReply(ctx: AgentCtx, o: ReplyOptions): Promise<Reply
     prompt: parts.join("\n\n"),
     tools: clientTools(scenario),
     final: { name: "reply", description: `Say your reply out loud as ${p.name}`, schema: ReplySchema },
-    mockToolCalls: o.traineeMessage && state.turn === 0 ? [{ name: "lookup_contract", args: { query: "scope" } }] : [],
-    mock: () => ({
-      text: o.closing
-        ? `Alright. Let's leave it there for today. I'll follow up by email. (${p.name}, closing)`
-        : o.joining
-          ? `${p.name} here. ${p.priorities.split(".")[0]}.`
-          : state.transcript.length === 0
-            ? (scenario.fallbackOpener ?? `We need to talk about ${scenario.title}.`)
-            : `I hear you, but I need specifics. What exactly are you proposing, and by when? (turn ${state.turn + 1})`,
-      citedClauses: [],
-      intent: "Press for specifics",
-    }),
   });
 }
