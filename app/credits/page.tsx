@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { isAdmin } from "@/lib/server/admin";
 import { Badge, Card, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { getCredits } from "@/lib/server/credits";
 import { cn } from "@/lib/utils";
@@ -12,6 +15,12 @@ const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency",
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
 export default async function CreditsPage() {
+  // Admin only: anyone without a valid admin session is sent to the admin sign-in page.
+  const h = await headers();
+  if (!isAdmin(new Request("http://localhost", { headers: { cookie: h.get("cookie") ?? "", authorization: h.get("authorization") ?? "" } }))) {
+    redirect("/admin");
+  }
+
   const result = await getCredits();
 
   return (
