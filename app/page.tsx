@@ -121,6 +121,19 @@ export default function Home() {
         ))}
       </section>
 
+      <section className="relative mb-16 overflow-hidden rounded-3xl border border-brand-500/30 bg-gradient-to-br from-brand-500/15 via-ink-900 to-violet-500/15 px-6 py-12 text-center sm:px-12">
+        <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Three minutes. One difficult client. Find out what your words are worth.</h2>
+        <p className="mx-auto mt-3 max-w-xl text-ink-300">Play it yourself, or watch the Pro and the Rookie bots take the same call and compare the bill.</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Link href="/scenarios" className={buttonVariants({ size: "lg" })}>
+            Start a showdown
+          </Link>
+          <Link href="/how-it-works" className={buttonVariants({ size: "lg", variant: "secondary" })}>
+            See the live graphs
+          </Link>
+        </div>
+      </section>
+
       <section className="mb-20 grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-center">
         <div>
           <Badge tone="amber">Why it matters</Badge>
@@ -304,19 +317,6 @@ export default function Home() {
               <p className="mt-1.5 text-sm text-ink-300">{t.body}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section className="relative mb-16 overflow-hidden rounded-3xl border border-brand-500/30 bg-gradient-to-br from-brand-500/15 via-ink-900 to-violet-500/15 px-6 py-12 text-center sm:px-12">
-        <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Three minutes. One difficult client. Find out what your words are worth.</h2>
-        <p className="mx-auto mt-3 max-w-xl text-ink-300">Play it yourself, or watch the Pro and the Rookie bots take the same call and compare the bill.</p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Link href="/scenarios" className={buttonVariants({ size: "lg" })}>
-            Start a showdown
-          </Link>
-          <Link href="/how-it-works" className={buttonVariants({ size: "lg", variant: "secondary" })}>
-            See the live graphs
-          </Link>
         </div>
       </section>
     </div>
