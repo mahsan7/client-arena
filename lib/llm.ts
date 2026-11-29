@@ -239,7 +239,7 @@ async function runNative<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: A
  * JSON mode wraps the answer in {"tool": ..., "args": {...}} and some models (e.g. claude-haiku) are wordier than the
  * prompt asks, so a tight maxTokens cuts the JSON off mid-string and every retry fails the same way. Give it headroom.
  */
-const JSON_MODE_MIN_TOKENS = 900;
+const JSON_MODE_MIN_TOKENS = 1200;
 
 async function runJson<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: AgentTool[]): Promise<z.infer<S>> {
   const llm = model({ temperature: o.temperature, maxTokens: Math.max(o.maxTokens ?? 0, JSON_MODE_MIN_TOKENS) });
