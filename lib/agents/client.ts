@@ -62,7 +62,7 @@ export function clientSystemPrompt(ctx: AgentCtx, o: ReplyOptions) {
   const goals = [...scenario.hidden.primaryGoals, ...scenario.hidden.secondaryGoals].map((g) => `- ${g.description.replace(/^The trainee/, "They")}`);
   const stakeholderNote =
     o.speaker === "stakeholder"
-      ? `You joined the call partway through. ${scenario.client.name} (${scenario.client.role}) is also on the call. Context of your arrival: ${scenario.twist.text}`
+      ? `You joined the call partway through. ${scenario.client.name} (${scenario.client.role}) is also on the call. Context of your arrival: ${scenario.twist.text} You have been briefed on the whole conversation so far (shown below) and you hold the account manager to it: if they dodged questions or went off-topic, you notice and say so.`
       : state.activeStakeholder
         ? `${state.activeStakeholder.name} (${state.activeStakeholder.role}) has joined the call; you can defer to or align with them.`
         : "";
@@ -97,7 +97,10 @@ export async function clientReply(ctx: AgentCtx, o: ReplyOptions): Promise<Reply
   const parts = [`Conversation so far:\n${formatTranscript(scenario, state, 10)}`];
   if (o.traineeMessage) parts.push(`[turn ${state.turn + 1}] Account manager: ${o.traineeMessage}`);
   if (!o.traineeMessage && state.transcript.length === 0) parts.push(`You open the call. Raise your issue in your own words. Your situation: ${scenario.clientPerspective}`);
-  if (o.joining) parts.push(`You have just joined the call. Introduce yourself in a few words and make your priority clear.`);
+  if (o.joining)
+    parts.push(
+      `You have just joined the call, and you have read everything said so far in the conversation above. Introduce yourself in a few words, react to what the account manager has actually said or failed to address (including anything off-topic or evasive), and make your priority clear.`,
+    );
   if (o.closing) parts.push(`FINAL MESSAGE: ${CLOSING[o.closing]}`);
   if (o.feedback) parts.push(`Your previous draft was rejected by the script supervisor: ${o.feedback}. Rewrite your reply to fix this.`);
   parts.push(`Now reply as ${p.name}.`);
