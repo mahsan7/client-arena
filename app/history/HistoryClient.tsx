@@ -181,7 +181,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
                   <div>
                     <div className="text-sm font-medium text-ink-100">{getScenario(r.scenarioId)?.title ?? r.scenarioId}</div>
                     <div className="text-xs text-ink-400">
-                      {MODE_LABEL[r.mode] ?? r.mode} · {r.turns} turns ·{" "}
+                      {MODE_LABEL[r.mode] ?? r.mode} · {r.model ? `${r.model === "mock" ? "Mock" : r.model} · ` : ""}{r.turns} turns ·{" "}
                       {r.featured ? "Featured" : new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     </div>
                   </div>
@@ -211,6 +211,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
               <th className="px-4 py-2.5 font-medium">When</th>
               <th className="px-2 py-2.5 font-medium">Scenario</th>
               <th className="px-2 py-2.5 font-medium">Mode</th>
+              <th className="px-2 py-2.5 font-medium">Model</th>
               <th className="px-2 py-2.5 font-medium">Outcome</th>
               <th className="px-2 py-2.5 text-right font-medium">Turns</th>
               <th className="px-2 py-2.5 text-right font-medium">Retained</th>
@@ -231,6 +232,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
                   </td>
                   <td className="px-2 py-2.5 text-ink-100">{getScenario(r.scenarioId)?.title ?? r.scenarioId}</td>
                   <td className="px-2 py-2.5 text-ink-300">{MODE_LABEL[r.mode] ?? r.mode}</td>
+                  <td className="px-2 py-2.5 font-mono text-xs text-ink-300">{r.model ? (r.model === "mock" ? "Mock" : r.model) : "—"}</td>
                   <td className="px-2 py-2.5">
                     <Badge tone={ob.tone}>{ob.label}</Badge>
                   </td>
@@ -248,7 +250,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
             {loading &&
               Array.from({ length: 4 }).map((_, i) => (
                 <tr key={`sk${i}`} className="border-b border-ink-800/80">
-                  <td colSpan={10} className="px-4 py-3">
+                  <td colSpan={11} className="px-4 py-3">
                     <Skeleton className="h-5 w-full" />
                   </td>
                 </tr>

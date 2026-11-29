@@ -7,9 +7,12 @@ import type { AgentName, DraftEvent } from "@/lib/session/events";
 
 export type Emit = (e: DraftEvent) => void;
 
-/** Per-request mock opt-in (set from the `x-mock-llm` header by `requireLlm`). */
-const mockContext = new AsyncLocalStorage<{ mock: boolean }>();
-export const runWithMock = <T>(mock: boolean, fn: () => T): T => mockContext.run({ mock }, fn);
+/** Per-request mock opt-in (`x-mock-llm` header) and model choice (`x-llm-model` header), set by `withMock`. */
+const mockContext = new AsyncLocalStorage<{ mock: boolean; model?: string }>();
+export const runWithMock = <T>(mock: boolean, fn: () => T, model?: string): T => mockContext.run({ mock, model }, fn);
+
+/** The model for this request: the player's pick if any, else the server's LITELLM_MODEL. */
+export const activeModel = () => mockContext.getStore()?.model ?? process.env.LITELLM_MODEL!;
 
 /** Mock agents run only when the user opts in (header toggle) or LLM_MOCK=1 is set (tests / offline dev). */
 export const isMock = () => process.env.LLM_MOCK === "1" || mockContext.getStore()?.mock === true;
@@ -19,7 +22,7 @@ export const llmConfigured = () => isMock() || llmKeyConfigured();
 
 export const model = (opts: { temperature?: number; maxTokens?: number } = {}) =>
   new ChatOpenAI({
-    model: process.env.LITELLM_MODEL!,
+    model: activeModel(),
     apiKey: process.env.LITELLM_API_KEY!,
     configuration: { baseURL: process.env.LITELLM_BASE_URL },
     maxRetries: 1,
@@ -52,12 +55,24 @@ export type RunAgentOptions<S extends z.ZodTypeAny> = {
   mockToolCalls?: { name: string; args: Record<string, unknown> }[];
 };
 
-let toolMode: "native" | "json" = process.env.LLM_TOOL_MODE === "json" ? "json" : "native";
 /**
- * "forced" asks the model to always call a tool (tool_choice required / a named tool). Some models (e.g. Claude Sonnet
- * on Bedrock) only accept "auto"; we downgrade to that on first rejection and rely on prompting to get the final tool call.
+ * Tool-calling capabilities are learned per model (the player can pick different models), so one model's downgrade
+ * never affects another.
+ * - toolMode "json": the model doesn't support native tool calling; use the JSON protocol.
+ * - toolChoiceMode "forced" asks the model to always call a tool (tool_choice required / a named tool). Some models
+ *   (e.g. Claude Sonnet on Bedrock) only accept "auto"; we downgrade on first rejection and rely on prompting.
  */
-let toolChoiceMode: "forced" | "auto" = "forced";
+type ToolCaps = { toolMode: "native" | "json"; toolChoiceMode: "forced" | "auto" };
+const toolCaps = new Map<string, ToolCaps>();
+const capsFor = (): ToolCaps => {
+  const key = activeModel();
+  let caps = toolCaps.get(key);
+  if (!caps) {
+    caps = { toolMode: process.env.LLM_TOOL_MODE === "json" ? "json" : "native", toolChoiceMode: "forced" };
+    toolCaps.set(key, caps);
+  }
+  return caps;
+};
 let callCounter = 0;
 
 const RESULT_CAP = 1200;
@@ -140,7 +155,8 @@ export async function runAgent<S extends z.ZodTypeAny>(o: RunAgentOptions<S>): P
     for (const c of o.mockToolCalls ?? []) await runTool({ agent: o.agent, emit: o.emit, tools }, c.name, c.args, `mock_${++callCounter}`);
     return o.final.schema.parse(o.mock());
   }
-  if (toolMode === "native") {
+  const caps = capsFor();
+  if (caps.toolMode === "native") {
     let failure: unknown;
     try {
       return await runNative(o, tools);
@@ -148,8 +164,8 @@ export async function runAgent<S extends z.ZodTypeAny>(o: RunAgentOptions<S>): P
       if (!isToolSupportError(err)) throw err;
       failure = err;
     }
-    if (toolChoiceMode === "forced" && isToolChoiceError(failure)) {
-      toolChoiceMode = "auto";
+    if (caps.toolChoiceMode === "forced" && isToolChoiceError(failure)) {
+      caps.toolChoiceMode = "auto";
       console.warn(`[llm] model rejected forced tool_choice (${String((failure as Error).message).slice(0, 160)}); retrying with tool_choice=auto`);
       try {
         return await runNative(o, tools);
@@ -158,7 +174,7 @@ export async function runAgent<S extends z.ZodTypeAny>(o: RunAgentOptions<S>): P
         failure = err;
       }
     }
-    toolMode = "json";
+    caps.toolMode = "json";
     console.warn(`[llm] native tool calling failed (${(failure as Error).message}); switching to JSON tool mode`);
   }
   return runJson(o, tools);
@@ -176,7 +192,7 @@ async function runNative<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: A
   for (let round = 0; round <= maxRounds + 1; round++) {
     const forceFinal = round >= maxRounds || tools.length === 0;
     const choice =
-      toolChoiceMode === "auto" ? "auto" : forceFinal ? ({ type: "function", function: { name: o.final.name } } as const) : "required";
+      capsFor().toolChoiceMode === "auto" ? "auto" : forceFinal ? ({ type: "function", function: { name: o.final.name } } as const) : "required";
     const bound = llm.bindTools(forceFinal ? [finalTool] : allTools, { tool_choice: choice });
     const ai = (await bound.invoke(messages)) as AIMessage;
     const calls = ai.tool_calls ?? [];

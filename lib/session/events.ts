@@ -103,6 +103,7 @@ export const SessionFileSchema = z.object({
     scenarioId: z.string(),
     mode: z.string(),
     createdAt: z.string().optional(),
+    model: z.string().optional(),
   }).passthrough(),
   events: z.array(SessionEventSchema),
 });

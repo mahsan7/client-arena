@@ -10,6 +10,7 @@ type StoredMeta = {
   mode: Mode;
   status: "live" | "completed";
   visitorId?: string;
+  model?: string;
   turns: number;
   outcome?: Outcome;
   retainedUsd?: number;
@@ -90,6 +91,7 @@ export class FileStore implements SessionStore {
       mode: m.mode,
       status: effectiveStatus(m.status, m.updatedAt),
       visitorId: m.visitorId,
+      model: m.model,
       turns: m.turns,
       outcome: m.outcome,
       retainedUsd: m.retainedUsd,

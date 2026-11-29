@@ -1,5 +1,5 @@
 import { getScenario } from "@/data/scenarios";
-import { badRequest, rateLimited, record, requireLlm, withMock } from "@/lib/server/http";
+import { badRequest, rateLimited, record, requestedModel, requireLlm, withMock } from "@/lib/server/http";
 import { newSessionId, runStart } from "@/lib/session/runner";
 import { ndjsonResponse } from "@/lib/session/stream";
 import { getStore } from "@/lib/store";
@@ -18,10 +18,11 @@ export async function POST(req: Request) {
   if (noLlm) return noLlm;
 
   const sessionId = newSessionId();
+  const model = requestedModel(req);
   const visitorId = typeof body.visitorId === "string" ? body.visitorId.slice(0, 64) : undefined;
   let created = true;
   try {
-    await getStore().create({ id: sessionId, scenarioId: body.scenarioId, mode, visitorId });
+    await getStore().create({ id: sessionId, scenarioId: body.scenarioId, mode, visitorId, model });
   } catch (err) {
     console.error("[store] create failed", err);
     created = false;
@@ -30,6 +31,6 @@ export async function POST(req: Request) {
   return ndjsonResponse(withMock(req, async (send) => {
     const events = await runStart({ sessionId, scenarioId: body.scenarioId!, mode }, (event) => send({ event }));
     const saved = created && (await record(sessionId, events));
-    send({ meta: { saved } });
+    send({ meta: { saved, model } });
   }));
 }

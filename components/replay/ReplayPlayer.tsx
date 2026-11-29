@@ -11,15 +11,17 @@ import type { SessionEvent } from "@/lib/session/events";
 import { SCHEMA_VERSION } from "@/lib/session/events";
 import { useReplay } from "@/lib/sources/replay";
 import { downloadFile } from "@/lib/utils";
+import { ModelBadge } from "@/components/session/ModelBadge";
 import { ReplayControls } from "./ReplayControls";
 
-export type ReplayInput = { session: { id: string; scenarioId: string; mode: string; createdAt?: string }; events: SessionEvent[] };
+export type ReplayInput = { session: { id: string; scenarioId: string; mode: string; createdAt?: string; model?: string }; events: SessionEvent[] };
 
 export function ReplayPlayer({ file, mermaid, label, startWithDebrief }: { file: ReplayInput; mermaid: string; label?: string; startWithDebrief?: boolean }) {
   const scenario = getScenario(file.session.scenarioId);
   const r = useReplay(file.events, { startAtEnd: startWithDebrief, autoplay: !startWithDebrief });
   const [showDebrief, setShowDebrief] = useState(Boolean(startWithDebrief));
   const [xray, setXray] = useState(true);
+  const model = file.session.model;
 
   if (!scenario) return <div className="p-10 text-center text-ink-300">This session uses a scenario that no longer exists.</div>;
 
@@ -32,6 +34,7 @@ export function ReplayPlayer({ file, mermaid, label, startWithDebrief }: { file:
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pt-4">
           <Badge tone="sky">Replay · no AI calls</Badge>
           {label && <Badge tone="amber">{label}</Badge>}
+          {model && <ModelBadge model={model} />}
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setShowDebrief(false)}>
             ← Back to replay
           </Button>
@@ -52,6 +55,7 @@ export function ReplayPlayer({ file, mermaid, label, startWithDebrief }: { file:
         <>
           <Badge tone="sky">Replay · no AI calls</Badge>
           {label && <Badge tone="amber">{label}</Badge>}
+          {model && <ModelBadge model={model} />}
         </>
       }
       topBar={

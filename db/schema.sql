@@ -4,6 +4,7 @@ create table if not exists sessions (
   mode            text not null,              -- play | watch-rookie | watch-pro
   status          text not null,              -- live | completed (abandoned = live and idle > 30 min)
   visitor_id      text,                       -- anonymous browser id, powers the "Mine" filter
+  model           text,                       -- LLM that ran the session ("mock" for mock responses); null on old rows
   schema_version  int  not null default 1,
   turns           int  not null default 0,
   outcome         text,                       -- saved | at_risk | lost
@@ -14,6 +15,8 @@ create table if not exists sessions (
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
+-- For databases created before `model` existed:
+alter table sessions add column if not exists model text;
 create index if not exists sessions_scenario_created on sessions (scenario_id, created_at desc);
 
 create table if not exists session_events (

@@ -9,6 +9,7 @@ type Row = {
   mode: Mode;
   status: string;
   visitor_id: string | null;
+  model: string | null;
   turns: number;
   outcome: Outcome | null;
   retained_usd: number | null;
@@ -21,10 +22,11 @@ type Row = {
 const SCHEMA = [
   `create table if not exists sessions (
     id text primary key, scenario_id text not null, mode text not null, status text not null,
-    visitor_id text, schema_version int not null default 1, turns int not null default 0,
+    visitor_id text, model text, schema_version int not null default 1, turns int not null default 0,
     outcome text, retained_usd int, leaked_usd int, overall_score numeric,
     hidden boolean not null default false,
     created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `alter table sessions add column if not exists model text`,
   `create index if not exists sessions_scenario_created on sessions (scenario_id, created_at desc)`,
   `create table if not exists session_events (
     session_id text not null references sessions(id) on delete cascade,
@@ -43,6 +45,7 @@ function toSummary(r: Row): SessionSummary {
     mode: r.mode,
     status: effectiveStatus(r.status, updatedAt),
     visitorId: r.visitor_id ?? undefined,
+    model: r.model ?? undefined,
     turns: r.turns,
     outcome: r.outcome ?? undefined,
     retainedUsd: r.retained_usd ?? undefined,
@@ -73,8 +76,8 @@ export class PostgresStore implements SessionStore {
   async create(meta: NewSession) {
     await this.ensureSchema();
     await this.sql.query(
-      `insert into sessions (id, scenario_id, mode, status, visitor_id, schema_version) values ($1, $2, $3, 'live', $4, $5)`,
-      [meta.id, meta.scenarioId, meta.mode, meta.visitorId ?? null, SCHEMA_VERSION],
+      `insert into sessions (id, scenario_id, mode, status, visitor_id, model, schema_version) values ($1, $2, $3, 'live', $4, $5, $6)`,
+      [meta.id, meta.scenarioId, meta.mode, meta.visitorId ?? null, meta.model ?? null, SCHEMA_VERSION],
     );
   }
 
@@ -124,7 +127,7 @@ export class PostgresStore implements SessionStore {
     let rows: Row[];
     try {
       rows = (await this.sql.query(
-        `select id, scenario_id, mode, status, visitor_id, turns, outcome, retained_usd, leaked_usd, overall_score, created_at, updated_at
+        `select id, scenario_id, mode, status, visitor_id, model, turns, outcome, retained_usd, leaked_usd, overall_score, created_at, updated_at
          from sessions where ${where.join(" and ")} order by created_at desc, id desc limit $${params.length}`,
         params,
       )) as Row[];
@@ -140,7 +143,7 @@ export class PostgresStore implements SessionStore {
   async get(sessionId: string) {
     await this.ensureSchema();
     const rows = (await this.sql.query(
-      `select id, scenario_id, mode, status, visitor_id, turns, outcome, retained_usd, leaked_usd, overall_score, created_at, updated_at
+      `select id, scenario_id, mode, status, visitor_id, model, turns, outcome, retained_usd, leaked_usd, overall_score, created_at, updated_at
        from sessions where id = $1 and hidden = false`,
       [sessionId],
     )) as Row[];

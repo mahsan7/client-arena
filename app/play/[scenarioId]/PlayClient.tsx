@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { DebriefView } from "@/components/debrief/DebriefView";
 import { useHealth } from "@/components/HealthDot";
 import { SessionView } from "@/components/session/SessionView";
+import { ModelBadge } from "@/components/session/ModelBadge";
 import { featuredId } from "@/lib/featuredId";
 import { Avatar, Badge, Card, Tabs } from "@/components/ui/primitives";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { applyEvent, initialState, toWireState, type SessionState } from "@/lib/
 import { NO_KEY_MESSAGE } from "@/lib/messages";
 import { getMockMode, useMockMode } from "@/lib/mockMode";
 import { streamPost } from "@/lib/sources/live";
+import { DEFAULT_MODEL, MODEL_OPTIONS, isModelId, type ModelId } from "@/lib/models";
 import type { Mode } from "@/lib/types";
 import { cn, downloadFile, usd } from "@/lib/utils";
 import { visitorId } from "@/lib/visitor";
@@ -37,6 +39,9 @@ export function PlayClient({
   const health = useHealth();
   const mockOn = useMockMode();
   const [mode, setMode] = useState<Mode>(initialMode);
+  const [llmModel, setLlmModel] = useState<ModelId>(DEFAULT_MODEL);
+  /** What the server actually ran this session on (the pick, the server default, or "mock"). */
+  const [sessionModel, setSessionModel] = useState<string | undefined>();
   const [phase, setPhase] = useState<Phase>("briefing");
   const [state, setState] = useState<SessionState>(initialState);
   const ref = useRef<SessionState>(state);
@@ -80,10 +85,10 @@ export function PlayClient({
 
   const runDebrief = useCallback(async () => {
     setPhase("debrief");
-    const r = await streamPost("/api/debrief", { state: toWireState(ref.current) }, apply);
+    const r = await streamPost("/api/debrief", { state: toWireState(ref.current) }, apply, { model: llmModel });
     if (!r.ok) setError({ message: `Debrief failed: ${r.error}`, retry: () => void retryRef.current?.debrief() });
     else noteSaved(r.meta);
-  }, [apply]);
+  }, [apply, llmModel]);
 
   const sendTurn = useCallback(
     async (text: string, assisted: boolean): Promise<boolean> => {
@@ -91,7 +96,7 @@ export function PlayClient({
       const beforeEvents = events.current.length;
       setBusy(true);
       setError(null);
-      const r = await streamPost("/api/turn", { state: toWireState(before), message: text, assisted }, apply);
+      const r = await streamPost("/api/turn", { state: toWireState(before), message: text, assisted }, apply, { model: llmModel });
       setBusy(false);
       if (!r.ok) {
         ref.current = before;
@@ -104,7 +109,7 @@ export function PlayClient({
       if (ref.current.status === "ended") await runDebrief();
       return true;
     },
-    [apply, runDebrief],
+    [apply, runDebrief, llmModel],
   );
 
   const watchLoop = useCallback(async () => {
@@ -113,7 +118,7 @@ export function PlayClient({
     try {
       while (ref.current.status === "live" && !pausedRef.current) {
         setBusy(true);
-        const r = await streamPost("/api/trainee", { state: toWireState(ref.current), persona }, apply);
+        const r = await streamPost("/api/trainee", { state: toWireState(ref.current), persona }, apply, { model: llmModel });
         if (!r.ok || typeof r.meta.traineeText !== "string") {
           setBusy(false);
           if (!switchToRecorded(`The live AI is unavailable (${r.ok ? "no reply" : r.error}).`)) setError({ message: "Trainee Bot failed.", retry: () => void retryRef.current?.watch() });
@@ -127,7 +132,7 @@ export function PlayClient({
       watchRunning.current = false;
       setBusy(false);
     }
-  }, [apply, persona, sendTurn, switchToRecorded]);
+  }, [apply, persona, sendTurn, switchToRecorded, llmModel]);
 
   const start = useCallback(async () => {
     setError(null);
@@ -141,10 +146,11 @@ export function PlayClient({
       return;
     }
     setPhase("starting");
+    setSessionModel(undefined);
     events.current = [];
     ref.current = initialState();
     setState(ref.current);
-    const r = await streamPost("/api/session/start", { scenarioId, mode, visitorId: visitorId() }, apply);
+    const r = await streamPost("/api/session/start", { scenarioId, mode, visitorId: visitorId() }, apply, { model: llmModel });
     if (!r.ok) {
       if (mode !== "play" && r.status !== 503 && switchToRecorded(r.error)) return;
       setPhase("briefing");
@@ -152,8 +158,9 @@ export function PlayClient({
       return;
     }
     noteSaved(r.meta);
+    if (typeof r.meta.model === "string") setSessionModel(r.meta.model);
     setPhase("session");
-  }, [apply, health, mode, scenarioId, switchToRecorded]);
+  }, [apply, health, mode, scenarioId, switchToRecorded, llmModel]);
 
   useEffect(() => {
     retryRef.current = { send: sendTurn, debrief: runDebrief, watch: watchLoop };
@@ -165,16 +172,16 @@ export function PlayClient({
 
   const draft = useCallback(async () => {
     setDrafting(true);
-    const r = await streamPost("/api/coach", { state: toWireState(ref.current), kind: "draft" }, apply);
+    const r = await streamPost("/api/coach", { state: toWireState(ref.current), kind: "draft" }, apply, { model: llmModel });
     setDrafting(false);
     if (!r.ok) setError({ message: `Coach unavailable: ${r.error}` });
     else noteSaved(r.meta);
-  }, [apply]);
+  }, [apply, llmModel]);
 
   const downloadJson = () =>
     downloadFile(
       `clientarena-${scenarioId}-${ref.current.sessionId}.json`,
-      JSON.stringify({ schemaVersion: SCHEMA_VERSION, session: { id: ref.current.sessionId, scenarioId, mode, createdAt: new Date(ref.current.startedAt).toISOString() }, events: events.current }, null, 1),
+      JSON.stringify({ schemaVersion: SCHEMA_VERSION, session: { id: ref.current.sessionId, scenarioId, mode, createdAt: new Date(ref.current.startedAt).toISOString(), model: sessionModel }, events: events.current }, null, 1),
     );
 
   if (phase === "briefing" || phase === "starting") {
@@ -183,6 +190,8 @@ export function PlayClient({
         scenarioId={scenarioId}
         mode={mode}
         setMode={setMode}
+        llmModel={llmModel}
+        setLlmModel={setLlmModel}
         starting={phase === "starting"}
         onStart={start}
         error={error?.message}
@@ -232,6 +241,7 @@ export function PlayClient({
       onXray={setXray}
       badges={
         <>
+          {sessionModel && <ModelBadge model={sessionModel} />}
           {!saved && (
             <Badge tone="amber" title="Recording failed; you can still download the session JSON.">
               not saved
@@ -292,6 +302,8 @@ function Briefing({
   scenarioId,
   mode,
   setMode,
+  llmModel,
+  setLlmModel,
   starting,
   onStart,
   error,
@@ -302,6 +314,8 @@ function Briefing({
   scenarioId: string;
   mode: Mode;
   setMode: (m: Mode) => void;
+  llmModel: ModelId;
+  setLlmModel: (m: ModelId) => void;
   starting: boolean;
   onStart: () => void;
   error?: string;
@@ -387,6 +401,22 @@ function Briefing({
                 ? "You negotiate. The Coach whispers a tip before each reply, and can draft one for you."
                 : `A Trainee Bot plays the account manager as a ${mode === "watch-pro" ? "Pro using the playbook" : "Rookie who gets defensive and over-promises"}. X-Ray is on so you can see the client's hidden state.`}
             </p>
+            <label htmlFor="llm-model" className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-ink-400">
+              Model
+            </label>
+            <select
+              id="llm-model"
+              value={llmModel}
+              onChange={(e) => isModelId(e.target.value) && setLlmModel(e.target.value)}
+              disabled={starting}
+              className="w-full rounded-lg border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 focus:border-brand-500 focus:outline-none disabled:opacity-60"
+            >
+              {MODEL_OPTIONS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
             <Button size="lg" className="mt-4 w-full" onClick={onStart} disabled={starting}>
               {starting ? "Director is setting the stage…" : mode === "play" ? "Start session" : "Start watching"}
             </Button>
