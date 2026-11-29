@@ -138,6 +138,7 @@ export class PostgresStore implements SessionStore {
   }
 
   async get(sessionId: string) {
+    await this.ensureSchema();
     const rows = (await this.sql.query(
       `select id, scenario_id, mode, status, visitor_id, turns, outcome, retained_usd, leaked_usd, overall_score, created_at, updated_at
        from sessions where id = $1 and hidden = false`,

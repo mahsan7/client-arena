@@ -53,6 +53,11 @@ export type RunAgentOptions<S extends z.ZodTypeAny> = {
 };
 
 let toolMode: "native" | "json" = process.env.LLM_TOOL_MODE === "json" ? "json" : "native";
+/**
+ * "forced" asks the model to always call a tool (tool_choice required / a named tool). Some models (e.g. Claude Sonnet
+ * on Bedrock) only accept "auto"; we downgrade to that on first rejection and rely on prompting to get the final tool call.
+ */
+let toolChoiceMode: "forced" | "auto" = "forced";
 let callCounter = 0;
 
 const RESULT_CAP = 1200;
@@ -116,6 +121,10 @@ async function runTool(o: { agent: AgentName; emit: Emit; tools: AgentTool[] }, 
   return result;
 }
 
+function isToolChoiceError(err: unknown) {
+  return String((err as Error)?.message ?? err).toLowerCase().includes("tool_choice");
+}
+
 function isToolSupportError(err: unknown) {
   const msg = String((err as Error)?.message ?? err).toLowerCase();
   return msg.includes("tool") || msg.includes("function") || msg.includes("400");
@@ -132,13 +141,25 @@ export async function runAgent<S extends z.ZodTypeAny>(o: RunAgentOptions<S>): P
     return o.final.schema.parse(o.mock());
   }
   if (toolMode === "native") {
+    let failure: unknown;
     try {
       return await runNative(o, tools);
     } catch (err) {
       if (!isToolSupportError(err)) throw err;
-      toolMode = "json";
-      console.warn(`[llm] native tool calling failed (${(err as Error).message}); switching to JSON tool mode`);
+      failure = err;
     }
+    if (toolChoiceMode === "forced" && isToolChoiceError(failure)) {
+      toolChoiceMode = "auto";
+      console.warn(`[llm] model rejected forced tool_choice (${String((failure as Error).message).slice(0, 160)}); retrying with tool_choice=auto`);
+      try {
+        return await runNative(o, tools);
+      } catch (err) {
+        if (!isToolSupportError(err)) throw err;
+        failure = err;
+      }
+    }
+    toolMode = "json";
+    console.warn(`[llm] native tool calling failed (${(failure as Error).message}); switching to JSON tool mode`);
   }
   return runJson(o, tools);
 }
@@ -154,9 +175,9 @@ async function runNative<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: A
 
   for (let round = 0; round <= maxRounds + 1; round++) {
     const forceFinal = round >= maxRounds || tools.length === 0;
-    const bound = llm.bindTools(forceFinal ? [finalTool] : allTools, {
-      tool_choice: forceFinal ? { type: "function", function: { name: o.final.name } } : "required",
-    });
+    const choice =
+      toolChoiceMode === "auto" ? "auto" : forceFinal ? ({ type: "function", function: { name: o.final.name } } as const) : "required";
+    const bound = llm.bindTools(forceFinal ? [finalTool] : allTools, { tool_choice: choice });
     const ai = (await bound.invoke(messages)) as AIMessage;
     const calls = ai.tool_calls ?? [];
     if (!calls.length) {
@@ -189,8 +210,15 @@ async function runNative<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: A
   throw new Error(`${o.agent}: no valid ${o.final.name} call`);
 }
 
+/**
+ * JSON mode wraps the answer in {"tool": ..., "args": {...}} and some models (e.g. claude-haiku) are wordier than the
+ * prompt asks, so a tight maxTokens cuts the JSON off mid-string and every retry fails the same way. Give it headroom.
+ */
+const JSON_MODE_MIN_TOKENS = 900;
+
 async function runJson<S extends z.ZodTypeAny>(o: RunAgentOptions<S>, tools: AgentTool[]): Promise<z.infer<S>> {
-  const llm = model({ temperature: o.temperature, maxTokens: o.maxTokens });
+  const llm = model({ temperature: o.temperature, maxTokens: Math.max(o.maxTokens ?? 0, JSON_MODE_MIN_TOKENS) });
+  let lastIssue = "";
   const describe = (t: { name: string; description: string; schema: z.ZodTypeAny }) =>
     `- ${t.name}: ${t.description}\n  args (JSON Schema): ${JSON.stringify(z.toJSONSchema(t.schema))}`;
   const system = `${o.system}
@@ -209,6 +237,7 @@ You must finish by calling "${o.final.name}".`;
     try {
       req = extractJson(textOf(ai)) as typeof req;
     } catch {
+      lastIssue = `unparseable output (finish_reason=${String(ai.response_metadata?.finish_reason)}): ${textOf(ai).slice(0, 200)}`;
       messages.push(ai, new HumanMessage(`Reply with only the JSON object calling ${o.final.name}.`));
       continue;
     }
@@ -217,12 +246,14 @@ You must finish by calling "${o.final.name}".`;
     if (name === o.final.name || round > maxRounds) {
       const parsed = parseFinal(o.final, args);
       if (parsed.ok) return parsed.value;
+      lastIssue = `invalid args: ${parsed.error}`;
       messages.push(ai, new HumanMessage(`Invalid arguments: ${parsed.error}. Call ${o.final.name} again.`));
       continue;
     }
     const result = await runTool({ agent: o.agent, emit: o.emit, tools }, name, args, `json_${++callCounter}`);
     messages.push(ai, new HumanMessage(`Result of ${name}: ${JSON.stringify(truncate(result))}\nNow continue (call another tool or ${o.final.name}).`));
   }
+  console.error(`[llm] ${o.agent} JSON mode gave up: ${lastIssue}`);
   throw new Error(`${o.agent}: no valid ${o.final.name} JSON`);
 }
 
