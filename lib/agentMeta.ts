@@ -12,6 +12,28 @@ export const AGENT_META: Record<AgentName, { label: string; color: string; emoji
   engine: { label: "Engine", color: "#94a3b8", emoji: "⚙️", role: "Plain code: patience and outcome engines (no LLM)." },
 };
 
+export const AGENT_TOOLS: Partial<Record<AgentName, string[]>> = {
+  director: ["inject_twist", "spawn_stakeholder", "end_session"],
+  client: ["lookup_contract", "check_project_log", "request_escalation"],
+  stakeholder: ["lookup_contract", "check_project_log", "request_escalation"],
+  observer: ["score_rubric", "price_commitment", "check_capacity"],
+  referee: ["validate_citations", "leak_check"],
+  coach: ["search_playbook"],
+  debrief: ["compute_outcome"],
+  trainee: [],
+};
+
+export const AGENT_RUNS: Partial<Record<AgentName, string>> = {
+  director: "Start + every turn",
+  client: "Every turn",
+  stakeholder: "After the twist",
+  observer: "Every turn",
+  referee: "Every turn",
+  coach: "After each client reply",
+  debrief: "End of session",
+  trainee: "Watch mode",
+};
+
 export const NODE_LABELS: Record<string, string> = {
   observer: "🔍 Observer",
   director: "🎬 Director",

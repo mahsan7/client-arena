@@ -1,12 +1,9 @@
 import Link from "next/link";
 import { SCENARIOS } from "@/data/scenarios";
-import { AGENT_META } from "@/lib/agentMeta";
 import { Badge } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { ScenarioCard } from "@/components/ScenarioCard";
-import type { AgentName } from "@/lib/session/events";
 
-const ROSTER: AgentName[] = ["director", "client", "stakeholder", "observer", "referee", "coach", "debrief"];
 const HOME_SCENARIO_COUNT = 4;
 
 export default function Home() {
@@ -14,9 +11,9 @@ export default function Home() {
     <div className="mx-auto max-w-[1400px] px-4">
       <section className="grid gap-10 py-14 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:py-20">
         <div>
-          <Badge tone="brand" className="mb-5">
-            7 LangGraph agents · hidden agendas · dollar outcomes
-          </Badge>
+          <Link href="/agents" className="mb-5 inline-block transition-opacity hover:opacity-80">
+            <Badge tone="brand">7 LangGraph agents · hidden agendas · dollar outcomes</Badge>
+          </Link>
           <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
             A flight simulator for <span className="text-brand-400">client conversations</span>.
           </h1>
@@ -79,25 +76,6 @@ export default function Home() {
         <div className="mt-6 flex justify-center">
           <Link href="/scenarios" className={buttonVariants({ variant: "secondary" })}>
             Explore all {SCENARIOS.length} scenarios →
-          </Link>
-        </div>
-      </section>
-
-      <section className="pb-16">
-        <h2 className="text-2xl font-semibold tracking-tight">The team behind every session</h2>
-        <p className="mt-1 text-sm text-ink-400">Each agent is a node in a LangGraph state graph. Watch them work live in the Agent Ops panel.</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {ROSTER.map((a) => (
-            <div key={a} className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
-              <div className="flex items-center gap-2 font-medium" style={{ color: AGENT_META[a].color }}>
-                <span>{AGENT_META[a].emoji}</span>
-                {AGENT_META[a].label}
-              </div>
-              <p className="mt-1.5 text-sm text-ink-300">{AGENT_META[a].role}</p>
-            </div>
-          ))}
-          <Link href="/how-it-works" className="flex items-center justify-center rounded-xl border border-dashed border-ink-600 p-4 text-sm text-ink-300 hover:border-brand-500 hover:text-brand-300">
-            See the live orchestration graph →
           </Link>
         </div>
       </section>

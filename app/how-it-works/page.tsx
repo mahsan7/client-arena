@@ -2,33 +2,11 @@ import Link from "next/link";
 import { GraphDiagram } from "@/components/session/GraphDiagram";
 import { Badge, Card, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
-import { AGENT_META } from "@/lib/agentMeta";
+import { AGENT_META, AGENT_RUNS, AGENT_TOOLS } from "@/lib/agentMeta";
 import { graphMermaid } from "@/lib/graph/mermaid";
 import type { AgentName } from "@/lib/session/events";
 
 export const metadata = { title: "How it works · ClientArena" };
-
-const TOOLS: Record<string, string[]> = {
-  director: ["inject_twist", "spawn_stakeholder", "end_session"],
-  client: ["lookup_contract", "check_project_log", "request_escalation"],
-  stakeholder: ["lookup_contract", "check_project_log", "request_escalation"],
-  observer: ["score_rubric", "price_commitment", "check_capacity"],
-  referee: ["validate_citations", "leak_check"],
-  coach: ["search_playbook"],
-  debrief: ["compute_outcome"],
-  trainee: [],
-};
-
-const RUNS: Record<string, string> = {
-  director: "Start + every turn",
-  client: "Every turn",
-  stakeholder: "After the twist",
-  observer: "Every turn",
-  referee: "Every turn",
-  coach: "After each client reply",
-  debrief: "End of session",
-  trainee: "Watch mode",
-};
 
 export default async function HowItWorks() {
   const g = await graphMermaid();
@@ -105,7 +83,7 @@ export default async function HowItWorks() {
               </tr>
             </thead>
             <tbody>
-              {(Object.keys(TOOLS) as AgentName[]).map((a) => (
+              {(Object.keys(AGENT_TOOLS) as AgentName[]).map((a) => (
                 <tr key={a} className="border-t border-ink-800">
                   <td className="px-4 py-2.5 font-medium" style={{ color: AGENT_META[a].color }}>
                     {AGENT_META[a].emoji} {AGENT_META[a].label}
@@ -113,10 +91,10 @@ export default async function HowItWorks() {
                   <td className="px-4 py-2.5 text-ink-300">{AGENT_META[a].role}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex flex-wrap gap-1">
-                      {TOOLS[a].length ? TOOLS[a].map((t) => <code key={t} className="rounded bg-ink-800 px-1.5 py-0.5 text-[11px] text-sky-300">{t}</code>) : <span className="text-ink-400">none</span>}
+                      {AGENT_TOOLS[a]?.length ? AGENT_TOOLS[a].map((t) => <code key={t} className="rounded bg-ink-800 px-1.5 py-0.5 text-[11px] text-sky-300">{t}</code>) : <span className="text-ink-400">none</span>}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-ink-400">{RUNS[a]}</td>
+                  <td className="px-4 py-2.5 text-ink-400">{AGENT_RUNS[a]}</td>
                 </tr>
               ))}
             </tbody>
