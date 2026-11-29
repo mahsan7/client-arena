@@ -61,13 +61,18 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
   const [outcome, setOutcome] = useState("");
   const [items, setItems] = useState<SessionSummary[]>([]);
   const [next, setNext] = useState<string | undefined>();
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(0);
+  /** cursors[i] is the cursor that fetches page i; the API only pages forward, so Previous replays these. */
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const admin = useAdmin() === true;
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const pinned = featured.filter((f) => (tab === "all" || f.scenarioId === tab) && (!mode || f.mode === mode) && (!outcome || f.outcome === outcome));
+  const pinned =
+    page === 0 ? featured.filter((f) => (tab === "all" || f.scenarioId === tab) && (!mode || f.mode === mode) && (!outcome || f.outcome === outcome)) : [];
 
   const load = useCallback(
     async (cursor?: string) => {
@@ -77,6 +82,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
       if (tab !== "all") qs.set("scenarioId", tab);
       if (mode) qs.set("mode", mode);
       if (outcome) qs.set("outcome", outcome);
+      qs.set("limit", String(pageSize));
       if (cursor) qs.set("cursor", cursor);
       // The public list is CDN-cached; admins just deleted things and need a fresh one.
       if (admin) qs.set("_", String(Date.now()));
@@ -86,7 +92,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         const res = await fetch(`/api/sessions?${qs}`, { cache: "no-store" });
         if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Could not load history");
         const data = (await res.json()) as { items: SessionSummary[]; next?: string };
-        setItems((prev) => (cursor ? [...prev, ...data.items] : data.items));
+        setItems(data.items);
         setNext(data.next);
       } catch (err) {
         setError((err as Error).message);
@@ -94,13 +100,28 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         setLoading(false);
       }
     },
-    [tab, mode, outcome, admin],
+    [tab, mode, outcome, pageSize, admin],
   );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPage(0);
+    setCursors([undefined]);
     void load();
   }, [load]);
+
+  const goNext = () => {
+    if (!next) return;
+    setCursors((prev) => [...prev.slice(0, page + 1), next]);
+    setPage(page + 1);
+    void load(next);
+  };
+
+  const goPrev = () => {
+    if (page === 0) return;
+    setPage(page - 1);
+    void load(cursors[page - 1]);
+  };
 
   const download = async (row: SessionSummary) => {
     const f: SessionFile | null = row.featured
@@ -169,7 +190,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
 
       {deleteError && <p className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-sm text-rose-200">{deleteError}</p>}
 
-      <Card className="mt-4 overflow-x-auto">
+      <Card className={cn("mt-4 overflow-x-auto transition-opacity", loading && rows.length > 0 && "opacity-60 delay-150")}>
         <div className="divide-y divide-ink-800/80 md:hidden">
           {rows.map((r) => {
             const status = r.status === "completed" ? (r.outcome ?? "abandoned") : r.status;
@@ -198,6 +219,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
             );
           })}
           {loading &&
+            rows.length === 0 &&
             Array.from({ length: 3 }).map((_, i) => (
               <div key={`msk${i}`} className="px-4 py-3">
                 <Skeleton className="h-10 w-full" />
@@ -247,6 +269,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
               );
             })}
             {loading &&
+              rows.length === 0 &&
               Array.from({ length: 4 }).map((_, i) => (
                 <tr key={`sk${i}`} className="border-b border-ink-800/80">
                   <td colSpan={11} className="px-4 py-3">
@@ -259,7 +282,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         {!loading && error && (
           <div className="flex flex-col items-center gap-2 p-8 text-sm text-rose-200">
             {error}
-            <Button size="sm" variant="secondary" onClick={() => void load()}>
+            <Button size="sm" variant="secondary" onClick={() => void load(cursors[page])}>
               Retry
             </Button>
             {pinned.length > 0 && <span className="text-xs text-ink-400">Featured sessions above still work offline.</span>}
@@ -274,13 +297,31 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
           </div>
         )}
       </Card>
-      {next && !loading && (
-        <div className="mt-4 flex justify-center">
-          <Button variant="secondary" onClick={() => void load(next)}>
-            Load more
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-400">
+        <span>Page {page + 1}</span>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2">
+            Rows per page
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-2 text-xs text-ink-200"
+            >
+              {[10, 20, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button size="sm" variant="secondary" onClick={goPrev} disabled={loading || page === 0}>
+            ← Previous
+          </Button>
+          <Button size="sm" variant="secondary" onClick={goNext} disabled={loading || !next}>
+            Next →
           </Button>
         </div>
-      )}
+      </div>
     </div>
   );
 }
