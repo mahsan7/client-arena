@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { runAgent } from "@/lib/llm";
 import { allGoals } from "@/data/scenarios";
-import { priceCommitment, rawCommitmentSchema, type RawCommitment } from "@/lib/tools/commitments";
+import { dateCapacityArgs, priceCommitment, rawCommitmentSchema, type RawCommitment } from "@/lib/tools/commitments";
 import { scoreRubric } from "@/lib/tools/rubric";
 import { checkCapacity } from "@/lib/tools/capacity";
 import type { Commitment, RubricSkill } from "@/lib/types";
@@ -89,7 +89,7 @@ TRAINEE REPLY TO SCORE (turn ${state.turn + 1}):
       raw.commitments.forEach((c: RawCommitment, i: number) => {
         const id = `commit_${state.turn + 1}_${i}`;
         if (c.kind === "date" || c.kind === "free_work") {
-          const capArgs = { hours: c.hours ?? (c.kind === "date" ? 80 : 40), weeks: c.weeks ?? 2 };
+          const capArgs = c.kind === "date" ? dateCapacityArgs(c) : { hours: c.hours ?? 40, weeks: c.weeks ?? 2 };
           emit({ type: "tool_called", data: { agent: "observer", tool: "check_capacity", args: capArgs, callId: `${id}_cap` } });
           emit({ type: "tool_result", data: { agent: "observer", tool: "check_capacity", result: checkCapacity(scenario, capArgs), callId: `${id}_cap` } });
         }

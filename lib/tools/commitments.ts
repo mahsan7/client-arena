@@ -18,7 +18,7 @@ export const rawCommitmentSchema = z.object({
   hours: z.number().nullish().describe("Estimated engineering hours, if work is promised"),
   percent: z.number().nullish().describe("Discount or credit percentage, only if stated as a percentage (never a number of months or weeks)"),
   amountUsd: z.number().nullish().describe("Explicit dollar amount, if any"),
-  weeks: z.number().nullish().describe("Weeks until a promised date, if any"),
+  weeks: z.number().nullish().describe("Weeks from now until a promised date, greater than 0; omit if unclear"),
   inExchangeFor: z.string().nullish().describe("What the client concretely gives in return (longer term, reduced scope...); omit if nothing"),
 });
 export type RawCommitment = z.infer<typeof rawCommitmentSchema>;
@@ -48,6 +48,14 @@ function termsOf(c: RawCommitment): CommitmentTerms {
   return terms;
 }
 
+/**
+ * Capacity-check inputs for a date promise. The Observer sometimes reads a calendar date as 0 weeks away (or estimates
+ * 0 hours), which would turn a realistic promise into a full overtime charge, so non-positive values fall back to defaults.
+ */
+export function dateCapacityArgs(c: RawCommitment) {
+  return { hours: c.hours != null && c.hours > 0 ? c.hours : 80, weeks: c.weeks != null && c.weeks > 0 ? c.weeks : 2 };
+}
+
 /** Prices a promise in dollars of margin leaked. Billable work and non-firm statements cost nothing. */
 export function priceCommitment(scenario: Scenario, c: RawCommitment): Commitment {
   const rate = scenario.caseFile.blendedRateUsd;
@@ -74,7 +82,7 @@ export function priceCommitment(scenario: Scenario, c: RawCommitment): Commitmen
       return { ...base, costUsd: Math.round(amount), note: "Credit or refund" };
     }
     case "date": {
-      const cap = checkCapacity(scenario, { hours: c.hours ?? 80, weeks: c.weeks ?? 2 });
+      const cap = checkCapacity(scenario, dateCapacityArgs(c));
       if (cap.feasible) return { ...base, costUsd: 0, note: `Feasible: ${cap.neededHours}h needed, ${cap.availableHours}h available` };
       return { ...base, costUsd: Math.round(cap.shortfallHours * rate * 1.5), note: `Unrealistic: ${cap.shortfallHours}h short, priced as overtime` };
     }

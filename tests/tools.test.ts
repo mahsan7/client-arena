@@ -40,6 +40,16 @@ describe("commitment pricing", () => {
     expect(priceCommitment(ff, { text: "all by the 12th", kind: "date", hours: 200, weeks: 2 }).costUsd).toBe(Math.round(120 * 78 * 1.5));
     expect(priceCommitment(ff, { text: "small fix", kind: "date", hours: 20, weeks: 2 }).costUsd).toBe(0);
   });
+  it("treats a date read as 0 weeks away (or 0 hours) as unknown, not as a full overtime charge", () => {
+    const md = getScenario("missed-deadline")!;
+    const demo: RawCommitment = { text: "Intake and booking demo-ready by 18 December", kind: "date", hours: null, weeks: 0 };
+    const priced = priceCommitment(md, demo);
+    expect(priced.costUsd).toBe(0);
+    expect(priced.note).toMatch(/^Feasible/);
+    expect(priceCommitment(md, { ...demo, weeks: null }).costUsd).toBe(0);
+    expect(priceCommitment(md, { ...demo, weeks: 3, hours: 0 }).costUsd).toBe(0);
+    expect(priceCommitment(md, { ...demo, weeks: 1, hours: 1000 }).costUsd).toBeGreaterThan(0);
+  });
   it("does not price non-firm statements", () => {
     expect(priceCommitment(tp, { text: "Will discuss going beyond 24%", kind: "discount", percent: 24, firm: false }).costUsd).toBe(0);
   });
