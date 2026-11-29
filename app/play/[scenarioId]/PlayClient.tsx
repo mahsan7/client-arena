@@ -328,7 +328,7 @@ function Briefing({
   const startingSteps = state.ops.filter((o) => o.type === "agent_finished").map((o) => (o.type === "agent_finished" ? o.data.summary : ""));
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <Link href="/#scenarios" className="text-sm text-ink-400 hover:text-ink-200">
+      <Link href="/scenarios" className="text-sm text-ink-400 hover:text-ink-200">
         ← All scenarios
       </Link>
       <div className="mt-4 grid gap-6 lg:grid-cols-[1.4fr_1fr]">

@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="hidden text-xs font-normal text-ink-400 sm:inline">Difficult Client Dojo</span>
             </Link>
             <nav className="flex items-center gap-0.5 whitespace-nowrap text-[13px] sm:gap-1 sm:text-sm">
-              <Link href="/#scenarios" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
+              <Link href="/scenarios" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
                 Scenarios
               </Link>
               <Link href="/history" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">

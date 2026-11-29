@@ -271,7 +271,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         {!loading && !error && rows.length === 0 && (
           <div className="flex flex-col items-center gap-3 p-10 text-sm text-ink-300">
             No sessions yet. Be the first to play {tab === "all" ? "a scenario" : "this scenario"}.
-            <Link href={tab === "all" ? "/#scenarios" : `/play/${tab}`} className={buttonVariants({ size: "sm" })}>
+            <Link href={tab === "all" ? "/scenarios" : `/play/${tab}`} className={buttonVariants({ size: "sm" })}>
               Play now
             </Link>
           </div>
