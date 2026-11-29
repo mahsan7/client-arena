@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval": "node --env-file-if-exists=.env.local --import tsx scripts/eval.ts",
-    "featured": "node --env-file-if-exists=.env.local --import tsx scripts/make-featured.ts"
+    "featured": "node --env-file-if-exists=.env.local --import tsx scripts/make-featured.ts",
+    "home-demo": "node --env-file-if-exists=.env.local --import tsx scripts/make-home-demo.ts"
   },
   "dependencies": {
     "@langchain/core": "^1.5.1",

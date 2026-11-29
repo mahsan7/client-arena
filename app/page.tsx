@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HOME_DEMO } from "@/data/homeDemo";
 import { SCENARIOS } from "@/data/scenarios";
 import { Badge } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
@@ -6,10 +7,14 @@ import { ScenarioCard } from "@/components/ScenarioCard";
 import { OrchestrationDemo } from "@/components/home/OrchestrationDemo";
 import { AGENT_META, AGENT_TOOLS } from "@/lib/agentMeta";
 import type { AgentName } from "@/lib/session/events";
-import { tint } from "@/lib/utils";
+import { tint, usd } from "@/lib/utils";
 
 const HOME_SCENARIO_COUNT = 4;
 const HOME_AGENTS: AgentName[] = ["director", "client", "stakeholder", "observer", "referee", "coach", "debrief", "trainee"];
+
+const rookieRun = HOME_DEMO.find((d) => d.id === "rookie")!;
+const proRun = HOME_DEMO.find((d) => d.id === "pro")!;
+const scenarioAccountValue = rookieRun.result.retainedUsd;
 
 const totalAccountValue = SCENARIOS.reduce((sum, s) => sum + s.accountValue, 0);
 
@@ -166,26 +171,26 @@ export default function Home() {
 
         <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-5">
           <div className="flex items-center justify-between gap-3">
-            <div className="text-xs font-semibold uppercase tracking-wider text-ink-400">Same client · same 120 hours of SSO work</div>
-            <Badge tone="violet">The “Free” Feature</Badge>
+            <div className="text-xs font-semibold uppercase tracking-wider text-ink-400">Same client · same credit demand · turn {rookieRun.highlight.turn}</div>
+            <Badge tone="violet">{rookieRun.source.scenario}</Badge>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
               <div className="text-xs font-semibold text-rose-300">Rookie</div>
-              <p className="mt-2 flex-1 text-sm text-ink-200">“Totally get it. We’ll squeeze SSO in before launch, no extra charge.”</p>
-              <div className="mt-4 text-3xl font-semibold tabular-nums text-rose-200">−$9,360</div>
-              <div className="text-xs text-rose-300">margin given away · launch at risk</div>
+              <p className="mt-2 flex-1 text-sm text-ink-200">“{rookieRun.highlight.excerpt}”</p>
+              <div className="mt-4 text-3xl font-semibold tabular-nums text-rose-200">−{usd(rookieRun.result.leakedUsd)}</div>
+              <div className="text-xs text-rose-300">margin given away · score {rookieRun.result.overallScore}/100</div>
             </div>
             <div className="flex flex-col rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
               <div className="text-xs font-semibold text-emerald-300">Pro</div>
-              <p className="mt-2 flex-1 text-sm text-ink-200">“Launch stays on 12 Dec. SSO ships in January as a fixed-price phase 2.”</p>
-              <div className="mt-4 text-3xl font-semibold tabular-nums text-emerald-200">+$9,360</div>
-              <div className="text-xs text-emerald-300">billed via change request · account saved</div>
+              <p className="mt-2 flex-1 text-sm text-ink-200">“{proRun.highlight.excerpt}”</p>
+              <div className="mt-4 text-3xl font-semibold tabular-nums text-emerald-200">−{usd(proRun.result.leakedUsd)}</div>
+              <div className="text-xs text-emerald-300">margin given away · score {proRun.result.overallScore}/100</div>
             </div>
           </div>
           <p className="mt-4 text-xs text-ink-400">
-            Priced by the Observer’s <code className="text-sky-300">price_commitment</code> tool: 120 hours at the scenario’s $78/h blended rate. The gap is
-            the skill, and it’s trainable.
+            Real Rookie and Pro runs, priced in code by the Observer’s <code className="text-sky-300">price_commitment</code> tool: every free hour and credit
+            comes straight out of margin on this {usd(scenarioAccountValue)} account. The gap is the skill, and it’s trainable.
           </p>
         </div>
       </section>

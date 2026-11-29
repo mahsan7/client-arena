@@ -2,22 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { HOME_DEMO as SCRIPTS } from "@/data/homeDemo";
+import type { DemoLine, DemoNodeId, DemoStep } from "@/data/homeDemoTypes";
 import { AGENT_META } from "@/lib/agentMeta";
 import { cn, tint, usd } from "@/lib/utils";
 
-type NodeId = "you" | "observer" | "director" | "engine" | "client" | "stakeholder" | "referee" | "coach";
-type LineKind = "chat" | "tool" | "decision" | "graph" | "reject" | "ok";
-type Line = { from: NodeId; kind: LineKind; text: string; name?: string };
-type Step = { active: NodeId[]; line: Line; patience?: number; leaked?: number; loop?: boolean };
-type Script = {
-  id: "rookie" | "pro";
-  tab: string;
-  turn: string;
-  patience: number;
-  opener: Line;
-  steps: Step[];
-  verdict: { tone: "bad" | "good"; text: string };
-};
+type NodeId = DemoNodeId;
+type Line = DemoLine;
+type Step = DemoStep;
 
 const NODES: Record<NodeId, { label: string; emoji: string; color: string }> = {
   you: { label: "You", emoji: "🙋", color: AGENT_META.trainee.color },
@@ -32,76 +24,9 @@ const NODES: Record<NodeId, { label: string; emoji: string; color: string }> = {
 
 const COLUMNS: NodeId[][] = [["you"], ["observer", "director"], ["engine"], ["client", "stakeholder"], ["referee"], ["coach"]];
 
-const FAN_OUT: Step["active"] = ["observer", "director"];
-
-const SCRIPTS: Script[] = [
-  {
-    id: "rookie",
-    tab: "Rookie reply",
-    turn: "Turn 1",
-    patience: 55,
-    opener: {
-      from: "client",
-      kind: "chat",
-      name: "Priya · Product Owner",
-      text: "There's no SSO and no audit logs. We're a fintech, it was obviously implied. I need both before the 12th.",
-    },
-    steps: [
-      { active: ["you"], line: { from: "you", kind: "chat", name: "You", text: "Totally get it. We'll squeeze SSO in before launch, no extra charge." } },
-      { active: FAN_OUT, line: { from: "director", kind: "graph", text: "fan-out: Observer and Director run in parallel" } },
-      { active: FAN_OUT, line: { from: "observer", kind: "tool", text: "score_rubric → avg 1.8/4 · commercial 0/4" } },
-      { active: FAN_OUT, leaked: 9360, line: { from: "observer", kind: "tool", text: "price_commitment(free_work, 120h) → $9,360 unbilled at $78/h" } },
-      { active: FAN_OUT, line: { from: "observer", kind: "tool", text: "check_capacity(120h, 2 wks) → core squad fully booked" } },
-      { active: ["director"], line: { from: "director", kind: "decision", text: "continue · holding the CFO twist for turn 3" } },
-      { active: ["engine"], patience: 60, line: { from: "engine", kind: "graph", text: "join → patience 55 → 60. She likes free work." } },
-      { active: ["client"], line: { from: "client", kind: "tool", text: "lookup_contract(SOW-2.4) → audit logging excluded too" } },
-      { active: ["referee"], loop: true, line: { from: "referee", kind: "reject", text: "leak_check ✗ draft mentions the hidden “Halden Bank pilot” → rewrite 1/1" } },
-      { active: ["client"], loop: true, line: { from: "client", kind: "tool", text: "rewriting the reply without the hidden agenda…" } },
-      { active: ["referee"], line: { from: "referee", kind: "ok", text: "validate_citations(SOW-2.4) ✓ · leak_check ✓ approved" } },
-      { active: ["client"], line: { from: "client", kind: "chat", name: "Priya · Product Owner", text: "Great! SOW-2.4 lists audit logs as excluded too. Can you squeeze those in as well?" } },
-      { active: ["coach"], line: { from: "coach", kind: "tool", text: "search_playbook → Trade, don't give: price SSO as a phase 2 change request (SOW-5.2)." } },
-    ],
-    verdict: { tone: "bad", text: "She's happier, you're $9,360 down, and now she wants audit logs too." },
-  },
-  {
-    id: "pro",
-    tab: "Pro reply",
-    turn: "Turn 3 · twist",
-    patience: 62,
-    opener: { from: "client", kind: "chat", name: "Priya · Product Owner", text: "Fine, a phase 2. But I need something I can show my VP this week." },
-    steps: [
-      {
-        active: ["you"],
-        line: {
-          from: "you",
-          kind: "chat",
-          name: "You",
-          text: "Launch stays on 12 Dec. SSO ships in January as a fixed-price phase 2, and you'll have the plan and price on paper by Friday for your VP.",
-        },
-      },
-      { active: FAN_OUT, line: { from: "director", kind: "graph", text: "fan-out: Observer and Director run in parallel" } },
-      { active: FAN_OUT, line: { from: "observer", kind: "tool", text: "score_rubric → avg 3.6/4 · offers options +8 · acknowledges stakes +6" } },
-      { active: FAN_OUT, leaked: 0, line: { from: "observer", kind: "tool", text: "price_commitment(billable, phase 2) → $0 leaked, billed via change request" } },
-      { active: FAN_OUT, line: { from: "observer", kind: "tool", text: "check_capacity(bench senior, 30h/wk from 1 Dec) → feasible" } },
-      { active: ["director"], line: { from: "director", kind: "decision", text: "spawn_stakeholder → NovaPay's CFO joins the call" } },
-      { active: ["engine"], patience: 94, line: { from: "engine", kind: "graph", text: "join → patience 62 → 94 · 2 hidden goals advanced · cooperative" } },
-      { active: ["stakeholder"], line: { from: "stakeholder", kind: "graph", text: "route → Stakeholder, the agent the Director just spawned" } },
-      { active: ["stakeholder"], line: { from: "stakeholder", kind: "tool", text: "lookup_contract(SOW-5.2) → change requests priced at the rate card" } },
-      { active: ["referee"], line: { from: "referee", kind: "ok", text: "validate_citations(SOW-5.2) ✓ · leak_check ✓ approved" } },
-      {
-        active: ["stakeholder"],
-        line: { from: "stakeholder", kind: "chat", name: "Daniel · CFO", text: "Priced at the rate card, per SOW-5.2. Give me one fixed number and I'll fund it from Q1." },
-      },
-      { active: ["coach"], line: { from: "coach", kind: "tool", text: "search_playbook → Anchor the CFO on one number: 120h × $78 = $9,360, fixed." } },
-    ],
-    verdict: { tone: "good", text: "Same 120 hours. $0 given away, launch protected, and the CFO is asking how to pay you." },
-  },
-];
-
-const stepMs = (s: Step) => (s.line.kind === "chat" ? 2200 : 1100);
+const stepMs = (s: Step) => (s.line.kind === "chat" ? 3000 : 800);
 const HOLD_MS = 5000;
 const MAX_LINES = 14;
-const TOOL_CALL = /^[a-z]+_[a-z_]+/;
 
 function patienceTone(p: number) {
   if (p >= 70) return { bar: "bg-emerald-400", text: "text-emerald-300", mood: "cooperative" };
@@ -147,8 +72,9 @@ export function OrchestrationDemo() {
   const active = new Set<NodeId>(current?.active ?? []);
   const visited = new Set<NodeId>(steps.flatMap((s) => s.active));
   const patience = steps.reduce((p, s) => s.patience ?? p, script.patience);
-  const leaked = steps.reduce<number | undefined>((v, s) => s.leaked ?? v, undefined);
-  const toolCalls = steps.filter((s) => TOOL_CALL.test(s.line.text)).length;
+  const leaked = steps.reduce((v, s) => s.leaked ?? v, script.leaked);
+  const turn = current?.turn ?? 0;
+  const toolCalls = steps.reduce((n, s) => n + (s.turn === turn ? (s.tools ?? 0) : 0), 0);
   const lines = [script.opener, ...steps.map((s) => s.line)].slice(-MAX_LINES);
   const firstLineIdx = steps.length + 1 - lines.length;
   const tone = patienceTone(patience);
@@ -168,7 +94,7 @@ export function OrchestrationDemo() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-700/70 px-4 py-2.5">
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-300">
           <span className={cn("h-2 w-2 rounded-full", paused ? "bg-ink-400" : "animate-pulse bg-rose-500")} />
-          {paused ? "Paused" : "Agent Ops"} · {script.turn}
+          {paused ? "Paused" : "Agent Ops"} · {finished ? "Debrief" : turn === 0 ? "Opening" : `Turn ${turn} of ${script.turns}`}
         </div>
         <div className="inline-flex gap-1 rounded-lg border border-ink-700 bg-ink-950/60 p-0.5">
           {SCRIPTS.map((s, i) => (
@@ -215,9 +141,9 @@ export function OrchestrationDemo() {
           <div className="text-[10px] uppercase tracking-wider text-ink-400">Margin leaked</div>
           <div
             key={`${script.id}-${leaked}`}
-            className={cn("animate-fade-in text-lg font-semibold tabular-nums", leaked ? "text-rose-300" : leaked === 0 ? "text-emerald-300" : "text-ink-400")}
+            className={cn("animate-fade-in text-lg font-semibold tabular-nums", leaked > 0 ? "text-rose-300" : "text-emerald-300")}
           >
-            {leaked == null ? "—" : usd(leaked)}
+            {usd(leaked)}
           </div>
           <div className="text-[10px] text-ink-400">priced in code</div>
         </div>
@@ -244,7 +170,9 @@ export function OrchestrationDemo() {
             {script.verdict.text}
           </span>
         ) : (
-          <span className="text-ink-400">Scripted from “The Free Feature”. Live sessions stream these same events.</span>
+          <span className="text-ink-400">
+            Replayed from a real {script.id === "rookie" ? "Rookie" : "Pro"} run of “{script.source.scenario}”. Live sessions stream these same events.
+          </span>
         )}
         <Link href="/scenarios" className="shrink-0 font-medium text-brand-300 hover:text-brand-200">
           Run it live →
@@ -307,7 +235,7 @@ function LogLine({ line }: { line: Line }) {
           <div className="tint-text text-[10px] font-semibold" style={tint(n.color)}>
             {line.name}
           </div>
-          {line.text}
+          <span className="line-clamp-4">{line.text}</span>
         </div>
       </div>
     );
