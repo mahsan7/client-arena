@@ -53,6 +53,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/how-it-works" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
                 How it works
               </Link>
+              <Link href="/roadmap" className="hidden rounded-md px-2 py-1.5 text-ink-300 hover:bg-ink-800 hover:text-ink-100 sm:block sm:px-2.5">
+                Roadmap
+              </Link>
             </nav>
             <div className="ml-auto flex items-center gap-2 sm:gap-4">
               <HealthDot />
