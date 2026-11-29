@@ -2,7 +2,7 @@
 
 import type { SessionState } from "@/lib/session/reducer";
 import type { Scenario } from "@/lib/types";
-import { cn, commitmentCostLabel, usd } from "@/lib/utils";
+import { cn, commitmentCostLabel, tint, usd } from "@/lib/utils";
 
 const MOOD_STYLE: Record<string, { color: string; label: string }> = {
   cooperative: { color: "#34d399", label: "Cooperative" },
@@ -42,7 +42,7 @@ export function XRay({ state, scenario }: { state: SessionState; scenario: Scena
       <PatienceBar value={state.patience} delta={state.patienceDelta} />
       <div className="flex items-center justify-between">
         <span className="text-ink-300">Mood fed to the client</span>
-        <span className="font-medium" style={{ color: mood.color }}>
+        <span className="tint-text font-medium" style={tint(mood.color)}>
           ● {mood.label}
         </span>
       </div>

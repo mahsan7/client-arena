@@ -1,10 +1,14 @@
 import { clsx, type ClassValue } from "clsx";
+import type { CSSProperties } from "react";
 import { twMerge } from "tailwind-merge";
 import type { Commitment } from "@/lib/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+/** Inline style for the `tint-text` class, which darkens the color in light mode. */
+export const tint = (color: string) => ({ "--tint": color }) as CSSProperties;
 
 export const usd = (n: number | undefined) => (n == null ? "—" : `$${Math.round(n).toLocaleString("en-US")}`);
 

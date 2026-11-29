@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { AGENT_META, AGENT_RUNS, AGENT_TOOLS } from "@/lib/agentMeta";
 import { graphMermaid } from "@/lib/graph/mermaid";
 import type { AgentName } from "@/lib/session/events";
+import { tint } from "@/lib/utils";
 
 export const metadata = { title: "How it works · ClientArena" };
 
@@ -85,7 +86,7 @@ export default async function HowItWorks() {
             <tbody>
               {(Object.keys(AGENT_TOOLS) as AgentName[]).map((a) => (
                 <tr key={a} className="border-t border-ink-800">
-                  <td className="px-4 py-2.5 font-medium" style={{ color: AGENT_META[a].color }}>
+                  <td className="tint-text px-4 py-2.5 font-medium" style={tint(AGENT_META[a].color)}>
                     {AGENT_META[a].emoji} {AGENT_META[a].label}
                   </td>
                   <td className="px-4 py-2.5 text-ink-300">{AGENT_META[a].role}</td>

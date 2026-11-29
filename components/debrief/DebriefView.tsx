@@ -7,6 +7,7 @@ import { Badge, Card, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { OUTCOME_LABEL, explainMoney } from "@/lib/engine/outcome";
 import { reportCardHtml } from "@/lib/report";
+import { useTheme } from "@/lib/theme";
 import type { SessionState } from "@/lib/session/reducer";
 import { RUBRIC_LABELS, RUBRIC_SKILLS, type Scenario } from "@/lib/types";
 import { cn, commitmentCostLabel, downloadFile, usd } from "@/lib/utils";
@@ -15,6 +16,11 @@ const OUTCOME = {
   saved: { label: "Account saved", tone: "from-emerald-500/25 to-emerald-500/5 border-emerald-500/40", text: "text-emerald-200", icon: "🏆" },
   at_risk: { label: "Account at risk", tone: "from-amber-500/25 to-amber-500/5 border-amber-500/40", text: "text-amber-200", icon: "⚠️" },
   lost: { label: "Account lost", tone: "from-rose-500/25 to-rose-500/5 border-rose-500/40", text: "text-rose-200", icon: "💔" },
+};
+
+const CHART = {
+  dark: { grid: "#343b52", gridSoft: "#242a3d", label: "#c9cede", tick: "#a3aac0", muted: "#7d859e", tooltipBg: "#121521", saveLine: "#facc15", line: "#38bdf8" },
+  light: { grid: "#b8bece", gridSoft: "#d7dbe5", label: "#30364a", tick: "#454c63", muted: "#5d6580", tooltipBg: "#ffffff", saveLine: "#ca8a04", line: "#0284c7" },
 };
 
 const END_REASON = { resolved: "Resolved by agreement", patience_zero: "Client ran out of patience", red_line: "A red line was crossed", turn_cap: "Out of time (6 turns)" };
@@ -32,6 +38,7 @@ export function DebriefView({
   replayHref?: string;
   onViewTranscript?: () => void;
 }) {
+  const chart = CHART[useTheme()];
   const d = state.debrief;
   if (!d) {
     const steps = state.ops.filter((o) => o.type === "agent_finished" && o.turn === state.turn && ["momentsAnalyst", "rewriteAgent", "reportWriter", "outcomeEngine"].includes(o.data.node));
@@ -148,9 +155,9 @@ export function DebriefView({
           <div className="h-72 p-2">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radar} outerRadius="72%">
-                <PolarGrid stroke="#343b52" />
-                <PolarAngleAxis dataKey="skill" tick={{ fill: "#c9cede", fontSize: 12 }} />
-                <PolarRadiusAxis domain={[0, 4]} tickCount={5} tick={{ fill: "#7d859e", fontSize: 10 }} axisLine={false} />
+                <PolarGrid stroke={chart.grid} />
+                <PolarAngleAxis dataKey="skill" tick={{ fill: chart.label, fontSize: 12 }} />
+                <PolarRadiusAxis domain={[0, 4]} tickCount={5} tick={{ fill: chart.muted, fontSize: 10 }} axisLine={false} />
                 <Radar dataKey="score" stroke="#ff8a2a" fill="#ff8a2a" fillOpacity={0.35} isAnimationActive={false} />
               </RadarChart>
             </ResponsiveContainer>
@@ -163,12 +170,12 @@ export function DebriefView({
           <div className="h-72 p-2 pr-4">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={patience} margin={{ top: 10, left: -10 }}>
-                <CartesianGrid stroke="#242a3d" strokeDasharray="3 3" />
-                <XAxis dataKey="turn" tick={{ fill: "#a3aac0", fontSize: 11 }} label={{ value: "turn", fill: "#7d859e", fontSize: 11, position: "insideBottomRight", offset: -2 }} />
-                <YAxis domain={[0, 100]} tick={{ fill: "#a3aac0", fontSize: 11 }} />
-                <ReferenceLine y={40} stroke="#facc15" strokeDasharray="4 4" label={{ value: "save line", fill: "#facc15", fontSize: 10, position: "right" }} />
-                <Tooltip contentStyle={{ background: "#121521", border: "1px solid #343b52", borderRadius: 8, fontSize: 12 }} />
-                <Line type="monotone" dataKey="patience" stroke="#38bdf8" strokeWidth={2.5} dot={{ r: 4, fill: "#38bdf8" }} isAnimationActive={false} />
+                <CartesianGrid stroke={chart.gridSoft} strokeDasharray="3 3" />
+                <XAxis dataKey="turn" tick={{ fill: chart.tick, fontSize: 11 }} label={{ value: "turn", fill: chart.muted, fontSize: 11, position: "insideBottomRight", offset: -2 }} />
+                <YAxis domain={[0, 100]} tick={{ fill: chart.tick, fontSize: 11 }} />
+                <ReferenceLine y={40} stroke={chart.saveLine} strokeDasharray="4 4" label={{ value: "save line", fill: chart.saveLine, fontSize: 10, position: "right" }} />
+                <Tooltip contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.grid}`, borderRadius: 8, fontSize: 12 }} />
+                <Line type="monotone" dataKey="patience" stroke={chart.line} strokeWidth={2.5} dot={{ r: 4, fill: chart.line }} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

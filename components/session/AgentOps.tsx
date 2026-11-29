@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AGENT_META } from "@/lib/agentMeta";
 import type { AgentName } from "@/lib/session/events";
 import type { OpEntry } from "@/lib/session/reducer";
-import { cn } from "@/lib/utils";
+import { cn, tint } from "@/lib/utils";
 
 type ToolRow = { tool: string; args: unknown; result?: unknown; callId: string };
 type Card =
@@ -161,7 +161,7 @@ export function AgentOps({ ops, activeNodes, className }: { ops: OpEntry[]; acti
             <div className={cn("rounded-lg border bg-ink-850 px-2.5 py-2 text-xs", running ? "border-brand-500/60" : "border-ink-700")}>
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: meta.color, boxShadow: running ? `0 0 8px ${meta.color}` : undefined }} />
-                <span className="font-medium" style={{ color: meta.color }}>
+                <span className="tint-text font-medium" style={tint(meta.color)}>
                   {meta.emoji} {meta.label}
                 </span>
                 <span className="truncate text-ink-400">{c.label}</span>

@@ -81,7 +81,7 @@ export function Tabs<T extends string>({
 export function Avatar({ initials, color, size = 36, ring }: { initials: string; color: string; size?: number; ring?: boolean }) {
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-ink-950", ring && "animate-pulse-ring")}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-on-accent", ring && "animate-pulse-ring")}
       style={{ width: size, height: size, background: color, fontSize: size * 0.38 }}
     >
       {initials}

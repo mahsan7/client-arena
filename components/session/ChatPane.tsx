@@ -5,7 +5,7 @@ import { Avatar } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import type { SessionState } from "@/lib/session/reducer";
 import type { Scenario } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, tint } from "@/lib/utils";
 
 const MOOD_EMOJI: Record<string, string> = { cooperative: "🙂", guarded: "😐", angry: "😠", "ready to walk": "🥶" };
 const MAX_CHARS = 800;
@@ -101,7 +101,7 @@ export function ChatPane({ scenario, state, live }: { scenario: Scenario; state:
               <Avatar initials={persona.initials} color={persona.color} size={32} />
               <div className="max-w-[80%]">
                 <div className="mb-1 text-[11px] text-ink-400">
-                  <span className="font-medium" style={{ color: persona.color }}>
+                  <span className="tint-text font-medium" style={tint(persona.color)}>
                     {persona.name}
                   </span>{" "}
                   · {persona.role}

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { NODE_LABELS } from "@/lib/agentMeta";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /** Adds friendly labels to the Mermaid that LangGraph generated from the compiled graph. */
@@ -19,37 +20,35 @@ function decorate(code: string) {
   return `${code.trim()}\n${labels.join("\n")}\n`;
 }
 
-let initialized = false;
+const NODE_COLORS = {
+  dark: { primaryColor: "#181c2b", primaryTextColor: "#e6e9f2", primaryBorderColor: "#343b52", lineColor: "#7d859e" },
+  light: { primaryColor: "#ffffff", primaryTextColor: "#12151f", primaryBorderColor: "#b8bece", lineColor: "#5d6580" },
+};
 
 export function GraphDiagram({ code, active = [], visited = [], className }: { code: string; active?: string[]; visited?: string[]; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string>("");
   const [failed, setFailed] = useState(false);
   const rawId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const theme = useTheme();
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
         const mermaid = (await import("mermaid")).default;
-        if (!initialized) {
-          mermaid.initialize({
-            startOnLoad: false,
-            securityLevel: "strict",
-            theme: "base",
-            themeVariables: {
-              background: "transparent",
-              primaryColor: "#181c2b",
-              primaryTextColor: "#e6e9f2",
-              primaryBorderColor: "#343b52",
-              lineColor: "#7d859e",
-              fontFamily: "ui-sans-serif, system-ui, sans-serif",
-              fontSize: "13px",
-            },
-            flowchart: { curve: "basis", nodeSpacing: 28, rankSpacing: 36, padding: 8 },
-          });
-          initialized = true;
-        }
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: "strict",
+          theme: "base",
+          themeVariables: {
+            background: "transparent",
+            ...NODE_COLORS[theme],
+            fontFamily: "ui-sans-serif, system-ui, sans-serif",
+            fontSize: "13px",
+          },
+          flowchart: { curve: "basis", nodeSpacing: 28, rankSpacing: 36, padding: 8 },
+        });
         const { svg } = await mermaid.render(`mm${rawId}${Date.now()}`, decorate(code));
         if (alive) setSvg(svg);
       } catch (err) {
@@ -60,7 +59,7 @@ export function GraphDiagram({ code, active = [], visited = [], className }: { c
     return () => {
       alive = false;
     };
-  }, [code, rawId]);
+  }, [code, rawId, theme]);
 
   useEffect(() => {
     const root = host.current;

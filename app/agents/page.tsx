@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { AGENT_META, AGENT_RUNS, AGENT_TOOLS } from "@/lib/agentMeta";
 import type { AgentName } from "@/lib/session/events";
+import { tint } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "The team · ClientArena" };
 
@@ -25,7 +26,7 @@ function AgentCard({ agent }: { agent: AgentName }) {
           {meta.emoji}
         </span>
         <div>
-          <div className="font-semibold" style={{ color: meta.color }}>
+          <div className="tint-text font-semibold" style={tint(meta.color)}>
             {meta.label}
           </div>
           {runs && <div className="text-xs text-ink-400">{runs}</div>}
