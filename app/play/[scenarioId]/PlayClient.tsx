@@ -326,7 +326,7 @@ function Briefing({
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <Link href="/scenarios" className="text-sm text-ink-400 hover:text-ink-200">
-        ← All scenarios
+        ← All showdowns
       </Link>
       <div className="mt-4 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div>

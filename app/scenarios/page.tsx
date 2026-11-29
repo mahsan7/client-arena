@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SCENARIOS } from "@/data/scenarios";
 import { ScenarioCard } from "@/components/ScenarioCard";
 
-export const metadata: Metadata = { title: "Scenarios · ClientArena" };
+export const metadata: Metadata = { title: "Showdowns · ClientArena" };
 
 const LEVELS = [
   { difficulty: 1, title: "Warm-up", blurb: "A cooperative client and a clear path. Good for a first run." },
@@ -16,7 +16,7 @@ export default function ScenariosPage() {
     <div className="mx-auto max-w-[1400px] px-4 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">All scenarios</h1>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Choose your showdown</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
             {SCENARIOS.length} real software-services situations. Made-up companies. Max 6 turns, about 3 minutes each.
           </p>

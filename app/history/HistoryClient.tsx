@@ -166,7 +166,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <select value={tab} onChange={(e) => setTab(e.target.value)} className="h-9 rounded-lg border border-ink-700 bg-ink-900 px-2 text-xs text-ink-200">
-          <option value="all">All scenarios</option>
+          <option value="all">All showdowns</option>
           {SCENARIOS.map((s) => (
             <option key={s.id} value={s.id}>
               {s.title.replace(/^The /, "")}
@@ -230,7 +230,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
           <thead>
             <tr className="border-b border-ink-700 text-left text-[11px] uppercase tracking-wider text-ink-400">
               <th className="px-4 py-2.5 font-medium">When</th>
-              <th className="px-2 py-2.5 font-medium">Scenario</th>
+              <th className="px-2 py-2.5 font-medium">Showdown</th>
               <th className="px-2 py-2.5 font-medium">Mode</th>
               <th className="px-2 py-2.5 font-medium">Model</th>
               <th className="px-2 py-2.5 font-medium">Outcome</th>
@@ -290,7 +290,7 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
         )}
         {!loading && !error && rows.length === 0 && (
           <div className="flex flex-col items-center gap-3 p-10 text-sm text-ink-300">
-            No sessions yet. Be the first to play {tab === "all" ? "a scenario" : "this scenario"}.
+            No sessions yet. Be the first to play {tab === "all" ? "a showdown" : "this showdown"}.
             <Link href={tab === "all" ? "/scenarios" : `/play/${tab}`} className={buttonVariants({ size: "sm" })}>
               Play now
             </Link>

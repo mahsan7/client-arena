@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <nav className="flex items-center gap-0.5 whitespace-nowrap text-[13px] sm:gap-1 sm:text-sm">
               <Link href="/scenarios" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
-                Scenarios
+                Showdowns
               </Link>
               <Link href="/agents" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
                 Agents

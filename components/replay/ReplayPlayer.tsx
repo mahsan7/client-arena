@@ -23,7 +23,7 @@ export function ReplayPlayer({ file, mermaid, label, startWithDebrief }: { file:
   const [xray, setXray] = useState(true);
   const model = file.session.model;
 
-  if (!scenario) return <div className="p-10 text-center text-ink-300">This session uses a scenario that no longer exists.</div>;
+  if (!scenario) return <div className="p-10 text-center text-ink-300">This session uses a showdown that no longer exists.</div>;
 
   const download = () =>
     downloadFile(`clientarena-${file.session.scenarioId}-${file.session.id}.json`, JSON.stringify({ schemaVersion: SCHEMA_VERSION, session: file.session, events: file.events }, null, 1));
@@ -70,7 +70,7 @@ export function ReplayPlayer({ file, mermaid, label, startWithDebrief }: { file:
                 </Button>
               )}
               <Link href={`/play/${scenario.id}`} className={buttonVariants({ size: "sm", variant: "secondary" })}>
-                Play this scenario yourself
+                Play this showdown yourself
               </Link>
             </div>
           )}

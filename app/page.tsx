@@ -28,7 +28,7 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/play/free-feature" className={buttonVariants({ size: "lg" })}>
-              Play a scenario
+              Start a showdown
             </Link>
             <Link href="/play/free-feature?mode=watch-pro" className={buttonVariants({ size: "lg", variant: "secondary" })}>
               Watch a Pro handle it
@@ -65,7 +65,7 @@ export default function Home() {
       <section id="scenarios" className="scroll-mt-20 pb-14">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Pick your scenario</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">Pick your showdown</h2>
             <p className="mt-1 text-sm text-ink-400">Real software-services situations. Made-up companies. Max 6 turns, about 3 minutes.</p>
           </div>
           <Link href="/history" className="text-sm text-brand-300 hover:text-brand-200">
@@ -79,7 +79,7 @@ export default function Home() {
         </div>
         <div className="mt-6 flex justify-center">
           <Link href="/scenarios" className={buttonVariants({ variant: "secondary" })}>
-            Explore all scenarios →
+            Explore all showdowns →
           </Link>
         </div>
       </section>
