@@ -53,7 +53,7 @@ export default function AgentsPage() {
       <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">The team behind every session</h1>
       <p className="mt-2 max-w-3xl text-ink-300">
         Each agent is a node in a LangGraph state graph. One plays your client, others direct the drama, score your replies, check facts, coach you and
-        write your report card. Watch them work live in the Agent Ops panel.
+        write your report card. During a session, the Agent Ops panel next to the chat shows every call as it happens.
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <Link href="/scenarios" className={buttonVariants()}>

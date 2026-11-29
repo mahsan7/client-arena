@@ -3,8 +3,12 @@ import { SCENARIOS } from "@/data/scenarios";
 import { Badge } from "@/components/ui/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { ScenarioCard } from "@/components/ScenarioCard";
+import { AGENT_META } from "@/lib/agentMeta";
+import type { AgentName } from "@/lib/session/events";
+import { tint } from "@/lib/utils";
 
 const HOME_SCENARIO_COUNT = 4;
+const HOME_AGENTS: AgentName[] = ["director", "client", "stakeholder", "observer", "referee", "coach", "debrief"];
 
 export default function Home() {
   return (
@@ -76,6 +80,42 @@ export default function Home() {
         <div className="mt-6 flex justify-center">
           <Link href="/scenarios" className={buttonVariants({ variant: "secondary" })}>
             Explore all scenarios →
+          </Link>
+        </div>
+      </section>
+
+      <section id="agents" className="scroll-mt-20 pb-14">
+        <div className="mb-6">
+          <h2 className="text-2xl font-semibold tracking-tight">The team behind every session</h2>
+          <p className="mt-1 text-sm text-ink-400">
+            Each agent is a node in a LangGraph state graph. During a session, the Agent Ops panel shows every call as it happens.{" "}
+            <Link href="/scenarios" className="text-brand-300 hover:text-brand-200">
+              Watch them work live →
+            </Link>
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {HOME_AGENTS.map((a) => {
+            const meta = AGENT_META[a];
+            return (
+              <Link
+                key={a}
+                href="/agents"
+                className="rounded-xl border border-ink-700 bg-ink-900/70 p-4 transition-colors hover:border-ink-600 hover:bg-ink-900"
+              >
+                <div className="tint-text font-semibold" style={tint(meta.color)}>
+                  <span className="mr-2">{meta.emoji}</span>
+                  {meta.label}
+                </div>
+                <p className="mt-2 text-sm text-ink-300">{meta.role}</p>
+              </Link>
+            );
+          })}
+          <Link
+            href="/how-it-works"
+            className="flex items-center justify-center rounded-xl border border-dashed border-ink-700 p-4 text-sm text-ink-300 transition-colors hover:border-ink-500 hover:text-ink-100"
+          >
+            See the live orchestration graph →
           </Link>
         </div>
       </section>
