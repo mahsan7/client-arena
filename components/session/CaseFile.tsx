@@ -8,6 +8,14 @@ export function CaseFile({ scenario, documents }: { scenario: Scenario; document
   return (
     <div className="space-y-4 px-3 py-3 text-xs leading-relaxed">
       <section>
+        <h4 className="mb-1 font-semibold text-ink-200">You are</h4>
+        <p className="text-ink-300">{scenario.briefing.yourRole}</p>
+      </section>
+      <section>
+        <h4 className="mb-1 font-semibold text-ink-200">The situation</h4>
+        <p className="text-ink-300">{scenario.briefing.situation}</p>
+      </section>
+      <section>
         <h4 className="mb-1 font-semibold text-ink-200">Your goal</h4>
         <p className="text-ink-300">{scenario.briefing.yourGoal}</p>
         <p className="mt-1 text-ink-400">At stake: {scenario.briefing.atStake}</p>
