@@ -33,6 +33,23 @@ export function PatienceBar({ value, delta }: { value: number; delta?: number })
   );
 }
 
+/** One-line X-Ray readout shown in the collapsed accordion header. */
+export function XRaySummary({ state }: { state: SessionState }) {
+  const mood = MOOD_STYLE[state.mood] ?? MOOD_STYLE.guarded;
+  const color = state.patience >= 70 ? "#34d399" : state.patience >= 40 ? "#facc15" : state.patience >= 15 ? "#fb923c" : "#f43f5e";
+  return (
+    <span className="flex items-center gap-2 text-[11px]">
+      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-ink-800">
+        <span className="block h-full rounded-full transition-all duration-700" style={{ width: `${state.patience}%`, background: color }} />
+      </span>
+      <span className="font-mono text-ink-100">{state.patience}</span>
+      <span className="tint-text font-medium" style={tint(mood.color)}>
+        ● {mood.label}
+      </span>
+    </span>
+  );
+}
+
 export function XRay({ state, scenario }: { state: SessionState; scenario: Scenario }) {
   const mood = MOOD_STYLE[state.mood] ?? MOOD_STYLE.guarded;
   const leaked = state.commitments.reduce((s, c) => s + c.costUsd, 0);

@@ -122,13 +122,13 @@ function ToolLine({ t }: { t: ToolRow }) {
   );
 }
 
-export function AgentOps({ ops, activeNodes, className }: { ops: OpEntry[]; activeNodes: string[]; className?: string }) {
+export function AgentOps({ ops, activeNodes, className, visible = true }: { ops: OpEntry[]; activeNodes: string[]; className?: string; visible?: boolean }) {
   const cards = useMemo(() => buildCards(ops), [ops]);
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [cards.length, ops.length]);
+    if (el && visible) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [cards.length, ops.length, visible]);
 
   return (
     <div ref={scroller} className={cn("space-y-1.5 overflow-y-auto px-3 py-3", className)}>
