@@ -83,11 +83,18 @@ export type Scenario = {
   fallbackOpener?: string;
 };
 
+export type CommitmentTerms = { hours?: number; weeks?: number; percent?: number; amountUsd?: number };
+
 export type Commitment = {
   text: string;
   kind: "free_work" | "discount" | "credit" | "date" | "billable" | "other";
   costUsd: number;
   note: string;
+  /** Older sessions omit this; treat missing as firm. */
+  firm?: boolean;
+  terms?: CommitmentTerms;
+  /** Only set on a fresh observation; used when merging and never stored. */
+  restatesEarlier?: boolean;
 };
 
 export type RubricEntry = {

@@ -1,11 +1,18 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { Commitment } from "@/lib/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 export const usd = (n: number | undefined) => (n == null ? "—" : `$${Math.round(n).toLocaleString("en-US")}`);
+
+export function commitmentCostLabel(c: Commitment) {
+  if (c.costUsd > 0) return usd(c.costUsd);
+  if (c.firm === false) return "not firm";
+  return c.kind === "billable" ? "billed" : "$0";
+}
 
 export const usdShort = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`);
 

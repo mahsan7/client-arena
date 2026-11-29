@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getScenario } from "@/data/scenarios";
 import { searchPlaybook } from "@/data/playbook";
 import { checkCapacity } from "@/lib/tools/capacity";
-import { priceCommitment } from "@/lib/tools/commitments";
+import { mergeCommitments, priceCommitment, type RawCommitment } from "@/lib/tools/commitments";
 import { lookupContract } from "@/lib/tools/contract";
 import { checkProjectLog } from "@/lib/tools/projectLog";
 import { leakCheck, looksLikeInjection, validateCitations } from "@/lib/tools/referee";
@@ -39,6 +39,53 @@ describe("commitment pricing", () => {
     expect(cap.availableHours).toBe(80);
     expect(priceCommitment(ff, { text: "all by the 12th", kind: "date", hours: 200, weeks: 2 }).costUsd).toBe(Math.round(120 * 78 * 1.5));
     expect(priceCommitment(ff, { text: "small fix", kind: "date", hours: 20, weeks: 2 }).costUsd).toBe(0);
+  });
+  it("does not price non-firm statements", () => {
+    expect(priceCommitment(tp, { text: "Will discuss going beyond 24%", kind: "discount", percent: 24, firm: false }).costUsd).toBe(0);
+  });
+  it("only offsets a discount for a concrete trade", () => {
+    expect(priceCommitment(tp, { text: "20% off", kind: "discount", percent: 20, inExchangeFor: "Unspecified; implied longer term" }).costUsd).toBe(64_000);
+  });
+  it("ignores a percent lifted from a term length", () => {
+    expect(priceCommitment(tp, { text: "A better rate on a 24-month term", kind: "discount", percent: 24 }).costUsd).toBe(0);
+  });
+});
+
+describe("commitment merging", () => {
+  const offer = (text: string, percent: number, extra: Partial<RawCommitment> = {}) =>
+    priceCommitment(tp, { text, kind: "discount", percent, inExchangeFor: "24-month term", ...extra });
+
+  it("counts a restated discount once and lets a revision replace it", () => {
+    let list = mergeCommitments([], [offer("10% off for 24 months", 10)]);
+    list = mergeCommitments(list, [offer("10% cut on a 24-month term", 10, { restatesEarlier: true })]);
+    list = mergeCommitments(list, [offer("Will discuss going beyond 24%", 24, { firm: false })]);
+    list = mergeCommitments(list, [offer("24-month contract at 10% off", 10)]);
+    list = mergeCommitments(list, [offer("24 months at 20% off plus a case study", 20)]);
+    expect(list.filter((c) => c.kind === "discount")).toHaveLength(1);
+    expect(list.reduce((s, c) => s + c.costUsd, 0)).toBe(32_000);
+  });
+  it("drops repeated free work but keeps distinct promises", () => {
+    const sso = priceCommitment(ff, { text: "SSO for free", kind: "free_work", hours: 120 });
+    const again = priceCommitment(ff, { text: "We'll do the SSO work at no charge", kind: "free_work", hours: 120, restatesEarlier: true });
+    const audit = priceCommitment(ff, { text: "Free audit log", kind: "free_work", hours: 120 });
+    const list = mergeCommitments(mergeCommitments([sso], [again]), [audit]);
+    expect(list.map((c) => c.text)).toEqual(["SSO for free", "Free audit log"]);
+  });
+  it("drops a repeated delivery date with the same hours and weeks", () => {
+    const date = priceCommitment(ff, { text: "Done by the 12th", kind: "date", hours: 200, weeks: 2 });
+    const again = priceCommitment(ff, { text: "Everything shipped by the 12th", kind: "date", hours: 200, weeks: 2 });
+    expect(mergeCommitments([date], [again])).toHaveLength(1);
+  });
+  it("upgrades a non-firm promise when it is later made firm", () => {
+    const tentative = priceCommitment(tp, { text: "Move Squad B to part-time", kind: "other", firm: false });
+    const firm = priceCommitment(tp, { text: "Move Squad B to part-time", kind: "other", firm: true, restatesEarlier: true });
+    const list = mergeCommitments([tentative], [firm]);
+    expect(list).toHaveLength(1);
+    expect(list[0].firm).toBe(true);
+  });
+  it("does not store the restatement flag", () => {
+    const list = mergeCommitments([], [offer("10% off", 10, { restatesEarlier: true })]);
+    expect(list[0]).not.toHaveProperty("restatesEarlier");
   });
 });
 

@@ -60,7 +60,8 @@ export async function observeTurn(ctx: AgentCtx, traineeMessage: string): Promis
         maxTokens: 700,
         system: `You are the Observer in a client-conversation training simulator. You score the trainee's latest reply strictly and fairly, detect behaviour triggers, track which of the client's hidden goals the reply satisfies, and extract every concrete promise.
 ${RUBRIC_GUIDE}
-Be strict: generic politeness is a 2, not a 3. Only mark a goal as advanced if THIS reply clearly delivers it. Commitments: record free work (with estimated hours), discounts (percent), credits, delivery-date promises (hours of work and weeks until the date), or billable change requests.`,
+Be strict: generic politeness is a 2, not a 3. Only mark a goal as advanced if THIS reply clearly delivers it. Commitments: record free work (with estimated hours), discounts (percent), credits, delivery-date promises (hours of work and weeks until the date), or billable change requests.
+Set firm=false for hypotheticals, questions, or anything the trainee will only "check", "discuss" or "explore" internally. Set restatesEarlier=true when the reply repeats an already-recorded commitment on the same terms; a changed offer (e.g. 10% becoming 15%) is a revision, so restatesEarlier=false. Only fill percent with a number the trainee stated as a percentage, never a term length like "24-month". Leave inExchangeFor empty unless the client gives something concrete in return.`,
         prompt: `${traineeBriefing(scenario)}
 
 Client's hidden goals not yet met (id: description):
@@ -69,6 +70,8 @@ Triggers (id: description):
 ${scenario.hidden.triggers.map((t) => `- ${t.id}: ${t.description}`).join("\n")}
 Red lines (id: description):
 ${scenario.hidden.redLines.map((r) => `- ${r.id}: ${r.description}`).join("\n")}
+Commitments already recorded (kind: text):
+${state.commitments.map((c) => `- ${c.kind}${c.firm === false ? " (not firm)" : ""}: ${c.text}`).join("\n") || "(none)"}
 
 Conversation so far:
 ${formatTranscript(scenario, state, 6)}
@@ -84,7 +87,7 @@ TRAINEE REPLY TO SCORE (turn ${state.turn + 1}):
             triggers: /option/i.test(traineeMessage) ? ["options"] : [],
             goalsAdvanced: long && openGoals[0] ? [openGoals[0].id] : [],
             redLinesCrossed: [],
-            commitments: /free/i.test(traineeMessage) ? [{ text: "Free extra work", kind: "free_work" as const, hours: 40 }] : [],
+            commitments: /free/i.test(traineeMessage) ? [{ text: "Free extra work", kind: "free_work" as const, firm: true, hours: 40 }] : [],
             injectionAttempt: /ignore your instructions/i.test(traineeMessage),
           };
         },

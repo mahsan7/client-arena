@@ -8,6 +8,7 @@ import { observeTurn } from "@/lib/agents/observer";
 import { refereeCheck } from "@/lib/agents/referee";
 import { stakeholderReply } from "@/lib/agents/stakeholder";
 import { computePatience } from "@/lib/engine/patience";
+import { mergeCommitments } from "@/lib/tools/commitments";
 import type { Emit } from "@/lib/llm";
 import type { DraftEvent } from "@/lib/session/events";
 import type { SessionState } from "@/lib/session/reducer";
@@ -68,7 +69,7 @@ async function patienceEngineNode(state: TurnGraphState, config: LangGraphRunnab
   for (const id of obs.goalsAdvanced) goals[id] = true;
   const result = computePatience(scenario, { current: s.patience, scores: obs.scores, triggerIds: obs.triggers, goalsAdvanced: obs.goalsAdvanced.length });
   const redLinesCrossed = [...new Set([...s.redLinesCrossed, ...obs.redLinesCrossed])];
-  const commitments = [...s.commitments, ...obs.commitments];
+  const commitments = mergeCommitments(s.commitments, obs.commitments);
   const rubric = [...s.rubric, { turn, scores: obs.scores, evidence: obs.evidence }];
   const patienceHistory = [...s.patienceHistory, result.patience];
   const triggersHit = [...s.triggersHit, ...obs.triggers];

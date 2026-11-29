@@ -2,7 +2,7 @@
 
 import type { SessionState } from "@/lib/session/reducer";
 import type { Scenario } from "@/lib/types";
-import { cn, usd } from "@/lib/utils";
+import { cn, commitmentCostLabel, usd } from "@/lib/utils";
 
 const MOOD_STYLE: Record<string, { color: string; label: string }> = {
   cooperative: { color: "#34d399", label: "Cooperative" },
@@ -99,7 +99,7 @@ export function XRay({ state, scenario }: { state: SessionState; scenario: Scena
             {state.commitments.map((c, i) => (
               <li key={i} className="flex items-start justify-between gap-2">
                 <span className="text-ink-200">{c.text}</span>
-                <span className={cn("shrink-0 font-mono", c.costUsd > 0 ? "text-amber-300" : "text-emerald-300")}>{c.costUsd > 0 ? usd(c.costUsd) : "billed"}</span>
+                <span className={cn("shrink-0 font-mono", c.costUsd > 0 ? "text-amber-300" : "text-emerald-300")}>{commitmentCostLabel(c)}</span>
               </li>
             ))}
           </ul>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getScenario } from "@/data/scenarios";
-import { computeOutcome, decideOutcome } from "@/lib/engine/outcome";
+import { computeOutcome, decideOutcome, explainMoney } from "@/lib/engine/outcome";
 import { computePatience, moodFor } from "@/lib/engine/patience";
 
 const scenario = getScenario("free-feature")!;
@@ -73,5 +73,24 @@ describe("outcome engine", () => {
     expect(r.retainedUsd).toBe(90_000);
     expect(r.leakedUsd).toBe(9360);
     expect(r.overallScore).toBe(100);
+  });
+
+  it("explains retained and leaked with the missed goal and each priced commitment", () => {
+    const tp = getScenario("thirty-percent")!;
+    const input = {
+      patience: 100,
+      redLinesCrossed: [],
+      goals: { defensible: true, long_term: true },
+      commitments: [
+        { text: "Squad B part-time", kind: "other" as const, costUsd: 0, note: "No direct cost" },
+        { text: "24 months at 10% off", kind: "discount" as const, costUsd: 16_000, note: "10% off, half offset by: 24-month term" },
+      ],
+      rubric: [],
+    };
+    const e = explainMoney(tp, input, computeOutcome(tp, input));
+    expect(e.retained.formula).toBe("$320,000 account × 50% (At risk) = $160,000");
+    expect(e.retained.reason).toBe("Primary goal not met: Path to ~15% savings.");
+    expect(e.leaked.formula).toBe("$16,000 = $16,000");
+    expect(e.leaked.items.map((i) => i.text)).toEqual(["24 months at 10% off"]);
   });
 });

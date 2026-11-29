@@ -14,6 +14,10 @@ const commitment = z.object({
   kind: z.enum(["free_work", "discount", "credit", "date", "billable", "other"]),
   costUsd: z.number(),
   note: z.string(),
+  firm: z.boolean().optional(),
+  terms: z
+    .object({ hours: z.number().optional(), weeks: z.number().optional(), percent: z.number().optional(), amountUsd: z.number().optional() })
+    .optional(),
 });
 
 const rubricEntry = z.object({ turn: z.number(), scores, evidence: z.string() });

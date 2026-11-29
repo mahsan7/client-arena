@@ -5,10 +5,11 @@ import { CartesianGrid, Line, LineChart, PolarAngleAxis, PolarGrid, PolarRadiusA
 import { getScenario } from "@/data/scenarios";
 import { Badge, Card, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { OUTCOME_LABEL, explainMoney } from "@/lib/engine/outcome";
 import { reportCardHtml } from "@/lib/report";
 import type { SessionState } from "@/lib/session/reducer";
 import { RUBRIC_LABELS, RUBRIC_SKILLS, type Scenario } from "@/lib/types";
-import { cn, downloadFile, usd } from "@/lib/utils";
+import { cn, commitmentCostLabel, downloadFile, usd } from "@/lib/utils";
 
 const OUTCOME = {
   saved: { label: "Account saved", tone: "from-emerald-500/25 to-emerald-500/5 border-emerald-500/40", text: "text-emerald-200", icon: "🏆" },
@@ -49,6 +50,7 @@ export function DebriefView({
   const radar = RUBRIC_SKILLS.map((k) => ({ skill: RUBRIC_LABELS[k].replace(" orientation", "").replace(" awareness", ""), score: d.skillAverages[k] }));
   const patience = state.patienceHistory.map((p, i) => ({ turn: i, patience: p }));
   const next = getScenario(d.nextScenario.id);
+  const calc = explainMoney(scenario, state, d);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
@@ -101,6 +103,42 @@ export function DebriefView({
           </Link>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>How Retained and Margin leaked are calculated</CardTitle>
+        </CardHeader>
+        <div className="grid gap-5 p-4 text-sm md:grid-cols-2">
+          <div className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Retained {usd(d.retainedUsd)}</div>
+            <div className="rounded-lg bg-ink-950/60 px-3 py-2 font-mono text-ink-100">{calc.retained.formula}</div>
+            <p className="text-ink-200">
+              <span className="text-ink-400">Why {OUTCOME_LABEL[d.outcome]}: </span>
+              {calc.retained.reason}
+            </p>
+            <p className="text-xs text-ink-400">{calc.retained.rule}</p>
+          </div>
+          <div className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">Margin leaked {usd(d.leakedUsd)}</div>
+            <div className="rounded-lg bg-ink-950/60 px-3 py-2 font-mono text-ink-100">{calc.leaked.formula}</div>
+            {calc.leaked.items.length > 0 && (
+              <ul className="space-y-1 text-ink-200">
+                {calc.leaked.items.map((c, i) => (
+                  <li key={i}>
+                    <span className="font-mono text-amber-300">{usd(c.costUsd)}</span> {c.text} <span className="text-xs text-ink-400">({c.note})</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ul className="list-disc space-y-0.5 pl-4 text-xs text-ink-400">
+              {calc.leaked.rules.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+            <p className="text-xs text-ink-300">{calc.leaked.note}</p>
+          </div>
+        </div>
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
@@ -261,7 +299,7 @@ export function DebriefView({
                   <div className="text-ink-100">{c.text}</div>
                   <div className="text-xs text-ink-400">{c.note}</div>
                 </div>
-                <span className={cn("shrink-0 font-mono", c.costUsd ? "text-amber-300" : "text-emerald-300")}>{c.costUsd ? usd(c.costUsd) : "billed"}</span>
+                <span className={cn("shrink-0 font-mono", c.costUsd ? "text-amber-300" : "text-emerald-300")}>{commitmentCostLabel(c)}</span>
               </li>
             ))}
           </ul>
