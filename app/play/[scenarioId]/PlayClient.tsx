@@ -195,7 +195,6 @@ export function PlayClient({
         error={error?.message}
         keyMissing={health?.configured === false}
         hasRecorded={featured.pro || featured.rookie}
-        state={state}
       />
     );
   }
@@ -307,7 +306,6 @@ function Briefing({
   error,
   keyMissing,
   hasRecorded,
-  state,
 }: {
   scenarioId: string;
   mode: Mode;
@@ -319,10 +317,8 @@ function Briefing({
   error?: string;
   keyMissing: boolean;
   hasRecorded: boolean;
-  state: SessionState;
 }) {
   const s = getScenario(scenarioId)!;
-  const startingSteps = state.ops.filter((o) => o.type === "agent_finished").map((o) => (o.type === "agent_finished" ? o.data.summary : ""));
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <Link href="/scenarios" className="text-sm text-ink-400 hover:text-ink-200">
@@ -423,13 +419,7 @@ function Briefing({
             <Button size="lg" className="mt-4 w-full" onClick={onStart} disabled={starting}>
               {starting ? "Director is setting the stage…" : mode === "play" ? "Start session" : "Start watching"}
             </Button>
-            {starting && (
-              <ul className="mt-3 space-y-1 text-xs text-ink-400">
-                {startingSteps.map((t, i) => (
-                  <li key={i}>✓ {t}</li>
-                ))}
-              </ul>
-            )}
+            {starting && <StartingVerb />}
             {keyMissing && !error && (
               <p className="mt-3 text-xs text-amber-300">
                 No LLM API key is set, so sessions can&apos;t start.{" "}
@@ -449,5 +439,46 @@ function Briefing({
         </div>
       </div>
     </div>
+  );
+}
+
+const STARTING_VERBS = [
+  "Architecting",
+  "Bootstrapping",
+  "Calculating",
+  "Computing",
+  "Crystallizing",
+  "Hashing",
+  "Tinkering",
+  "Gitifying",
+  "Baking",
+  "Brewing",
+  "Simmering",
+  "Marinating",
+  "Fermenting",
+  "Caramelizing",
+  "Julienning",
+  "Flambeing",
+  "Kneading",
+];
+
+function randomVerb(exclude?: string) {
+  const pool = STARTING_VERBS.filter((v) => v !== exclude);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function StartingVerb() {
+  const [verb, setVerb] = useState(() => randomVerb());
+  useEffect(() => {
+    const id = setInterval(() => setVerb((v) => randomVerb(v)), 1800);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <p role="status" aria-live="polite" className="mt-3 flex items-center justify-center gap-2 text-sm text-ink-300">
+      <span className="animate-pulse text-brand-400" aria-hidden>
+        ✻
+      </span>
+      <span>{verb}…</span>
+    </p>
   );
 }
