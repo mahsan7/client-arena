@@ -47,7 +47,15 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Choose your showdown</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">
+          <p className="mt-4 max-w-3xl text-balance text-lg font-medium text-ink-100 sm:text-xl">
+            Three minutes, one difficult client, and{" "}
+            <span className="bg-gradient-to-r from-brand-300 via-brand-400 to-violet-400 bg-clip-text text-transparent">a price on every word you say.</span>
+          </p>
+          <p className="mt-1.5 max-w-3xl text-pretty text-ink-300">
+            Take the call yourself, or watch the <span className="font-medium text-emerald-300">Pro</span> and{" "}
+            <span className="font-medium text-rose-300">Rookie</span> bots handle it and compare the bill.
+          </p>
+          <p className="mt-3 max-w-2xl text-sm text-ink-400">
             {SCENARIOS.length} real software-services situations. Made-up companies. Max 6 turns, about 3 minutes each.
           </p>
         </div>
