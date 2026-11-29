@@ -10,7 +10,7 @@ import { fetchSession } from "@/lib/sources/replay";
 import type { SessionSummary } from "@/lib/store/types";
 import { cn, downloadFile, formatDuration, usd } from "@/lib/utils";
 import { useAdmin } from "@/lib/useAdmin";
-import { visitorId } from "@/lib/visitor";
+import { historyVersion, visitorId } from "@/lib/visitor";
 
 const OUTCOME_BADGE: Record<string, { tone: "green" | "amber" | "red" | "neutral" | "sky"; label: string }> = {
   saved: { tone: "green", label: "Saved" },
@@ -82,8 +82,10 @@ export function HistoryClient({ featured }: { featured: SessionSummary[] }) {
       if (cursor) qs.set("cursor", cursor);
       // The public list is CDN-cached; admins just deleted things and need a fresh one.
       if (admin) qs.set("_", String(Date.now()));
+      // Same for anyone who just played: bust the cache once per change so their new session shows up immediately.
+      else if (historyVersion()) qs.set("_", historyVersion());
       try {
-        const res = await fetch(`/api/sessions?${qs}`);
+        const res = await fetch(`/api/sessions?${qs}`, { cache: "no-store" });
         if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Could not load history");
         const data = (await res.json()) as { items: SessionSummary[]; next?: string };
         setItems((prev) => (cursor ? [...prev, ...data.items] : data.items));

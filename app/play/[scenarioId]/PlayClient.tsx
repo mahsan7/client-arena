@@ -19,7 +19,7 @@ import { streamPost } from "@/lib/sources/live";
 import { DEFAULT_MODEL, MODEL_OPTIONS, isModelId, type ModelId } from "@/lib/models";
 import type { Mode } from "@/lib/types";
 import { cn, downloadFile, usd } from "@/lib/utils";
-import { visitorId } from "@/lib/visitor";
+import { markHistoryChanged, visitorId } from "@/lib/visitor";
 
 type Phase = "briefing" | "starting" | "session" | "debrief";
 
@@ -64,6 +64,7 @@ export function PlayClient({
 
   const noteSaved = (meta: Record<string, unknown>) => {
     if (meta.saved === false) setSaved(false);
+    else markHistoryChanged();
   };
 
   const persona = mode === "watch-pro" ? "pro" : "rookie";
