@@ -64,9 +64,15 @@ const SESSION_STEPS: TourStep[] = [
   },
 ];
 
-/** First-visit tour of the site. Mounted once in the root layout. */
+const SITE_INVITE = {
+  title: "New here?",
+  body: "Take a 30-second tour of how ClientArena works.",
+  cta: "Show me",
+};
+
+/** First-visit tour of the site, offered as a small corner card so the home page keeps the spotlight. Mounted once in the root layout. */
 export function SiteTour() {
-  return <Walkthrough id="site" base steps={SITE_STEPS} finish={{ label: "Got it", href: "/" }} />;
+  return <Walkthrough id="site" base invite={SITE_INVITE} steps={SITE_STEPS} finish={{ label: "Got it", href: "/" }} />;
 }
 
 /** First-session tour of the live and replay session screen. */

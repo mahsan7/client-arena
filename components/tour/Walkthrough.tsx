@@ -75,29 +75,43 @@ export function Walkthrough({
   steps,
   finish,
   base,
+  invite,
 }: {
   id: string;
   steps: TourStep[];
   finish?: { label: string; href: string };
   /** Yields to any other mounted tour, whatever the mount order. */
   base?: boolean;
+  /** Offer the tour with a small corner card instead of dimming the page on first visit. */
+  invite?: { title: string; body: string; cta: string };
 }) {
   const [active, setActive] = useState(steps);
   const [step, setStep] = useState<number | null>(null);
+  const [invited, setInvited] = useState(false);
   const [layout, setLayout] = useState<Layout | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (base) mounted.unshift(id);
     else mounted.push(id);
+    const canOpen = () => mounted[mounted.length - 1] === id && (!openTour || openTour === id);
     const open = () => {
-      if (mounted[mounted.length - 1] !== id || (openTour && openTour !== id)) return;
+      if (!canOpen()) return;
       openTour = id;
+      setInvited(false);
       setActive(steps.filter((s) => !s.optional || findTarget(s.target)));
       setStep(0);
     };
-    // Give the page a moment to lay out so targets have their final position.
-    const timer = setTimeout(() => !seen(id) && open(), 700);
+    // Give the page a moment to lay out so targets have their final position. An invite waits longer so the page gets attention first.
+    const timer = setTimeout(
+      () => {
+        if (seen(id)) return;
+        if (invite) {
+          if (canOpen()) setInvited(true);
+        } else open();
+      },
+      invite ? 4000 : 700,
+    );
     window.addEventListener(EVENT, open);
     return () => {
       clearTimeout(timer);
@@ -105,13 +119,14 @@ export function Walkthrough({
       mounted.splice(mounted.lastIndexOf(id), 1);
       if (openTour === id) openTour = null;
     };
-  }, [id, base, steps]);
+  }, [id, base, steps, invite]);
 
   const close = useCallback(() => {
     markSeen(id);
     openTour = null;
     setStep(null);
     setLayout(null);
+    setInvited(false);
   }, [id]);
 
   useEffect(() => {
@@ -165,7 +180,33 @@ export function Walkthrough({
     return () => window.removeEventListener("keydown", onKey);
   }, [step, active.length, close]);
 
-  if (step === null) return null;
+  if (step === null) {
+    if (!invited || !invite) return null;
+    return (
+      <div
+        role="complementary"
+        aria-label={invite.title}
+        className="fixed bottom-4 right-4 z-[60] w-[min(300px,calc(100vw-32px))] rounded-xl border border-ink-700 bg-ink-900 p-4 shadow-2xl"
+      >
+        <h2 className="font-semibold text-ink-100">{invite.title}</h2>
+        <p className="mt-1 text-sm text-ink-300">{invite.body}</p>
+        <div className="mt-3 flex justify-end gap-2">
+          <Button size="sm" variant="ghost" onClick={close}>
+            No thanks
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              setInvited(false);
+              window.dispatchEvent(new Event(EVENT));
+            }}
+          >
+            {invite.cta}
+          </Button>
+        </div>
+      </div>
+    );
+  }
   const current = active[step];
   const last = step === active.length - 1;
   const rect = ready ? layout.rect : null;
