@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -40,12 +40,34 @@ function seen(id: string) {
   }
 }
 
+const seenListeners = new Set<() => void>();
+
 function markSeen(id: string) {
   try {
     localStorage.setItem(storageKey(id), "done");
   } catch {
     /* storage unavailable */
   }
+  seenListeners.forEach((l) => l());
+}
+
+function subscribeSeen(listener: () => void) {
+  seenListeners.add(listener);
+  return () => {
+    seenListeners.delete(listener);
+  };
+}
+
+/**
+ * True once the tour has been completed or skipped (or can't be shown, e.g. storage is unavailable).
+ * A first-time visitor gets `false` from the first render, so work that would run behind the tour can wait for it.
+ */
+export function useTourDone(id: string) {
+  return useSyncExternalStore(
+    subscribeSeen,
+    () => seen(id),
+    () => true,
+  );
 }
 
 function findTarget(target?: string) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleHelp } from "lucide-react";
-import { startTour, Walkthrough, type TourStep } from "./Walkthrough";
+import { startTour, useTourDone, Walkthrough, type TourStep } from "./Walkthrough";
 
 const SITE_STEPS: TourStep[] = [
   {
@@ -75,9 +75,16 @@ export function SiteTour() {
   return <Walkthrough id="site" base invite={SITE_INVITE} steps={SITE_STEPS} finish={{ label: "Got it", href: "/" }} />;
 }
 
+const SESSION_TOUR_ID = "session";
+
 /** First-session tour of the live and replay session screen. */
 export function SessionTour() {
-  return <Walkthrough id="session" steps={SESSION_STEPS} />;
+  return <Walkthrough id={SESSION_TOUR_ID} steps={SESSION_STEPS} />;
+}
+
+/** False on a visitor's first session until they finish or skip the session tour. Agents and replays should hold until it's true. */
+export function useSessionTourDone() {
+  return useTourDone(SESSION_TOUR_ID);
 }
 
 /** Header button that reopens the tour for the current screen. */

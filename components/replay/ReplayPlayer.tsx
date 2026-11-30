@@ -12,13 +12,16 @@ import { SCHEMA_VERSION } from "@/lib/session/events";
 import { useReplay } from "@/lib/sources/replay";
 import { downloadFile } from "@/lib/utils";
 import { ModelBadge } from "@/components/session/ModelBadge";
+import { useSessionTourDone } from "@/components/tour/tours";
 import { ReplayControls } from "./ReplayControls";
 
 export type ReplayInput = { session: { id: string; scenarioId: string; mode: string; createdAt?: string; model?: string }; events: SessionEvent[] };
 
 export function ReplayPlayer({ file, mermaid, label, startWithDebrief }: { file: ReplayInput; mermaid: string; label?: string; startWithDebrief?: boolean }) {
   const scenario = getScenario(file.session.scenarioId);
-  const r = useReplay(file.events, { startAtEnd: startWithDebrief, autoplay: !startWithDebrief });
+  const tourDone = useSessionTourDone();
+  // Don't play the replay behind the first-time walkthrough; it starts once the tour is finished or skipped.
+  const r = useReplay(file.events, { startAtEnd: startWithDebrief, autoplay: !startWithDebrief, hold: !startWithDebrief && !tourDone });
   const [showDebrief, setShowDebrief] = useState(Boolean(startWithDebrief));
   const [xray, setXray] = useState(true);
   const model = file.session.model;

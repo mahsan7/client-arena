@@ -8,6 +8,7 @@ import { DebriefView } from "@/components/debrief/DebriefView";
 import { useHealth } from "@/components/HealthDot";
 import { SessionView } from "@/components/session/SessionView";
 import { ModelBadge } from "@/components/session/ModelBadge";
+import { useSessionTourDone } from "@/components/tour/tours";
 import { featuredId } from "@/lib/featuredId";
 import { Avatar, Badge, Card, Tabs } from "@/components/ui/primitives";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -164,9 +165,12 @@ export function PlayClient({
     retryRef.current = { send: sendTurn, debrief: runDebrief, watch: watchLoop };
   }, [sendTurn, runDebrief, watchLoop]);
 
+  // On a first session the bots wait until the walkthrough is finished or skipped, so nothing plays out behind it.
+  const tourDone = useSessionTourDone();
+
   useEffect(() => {
-    if (phase === "session" && mode !== "play" && state.status === "live" && !paused && !watchRunning.current) void watchLoop();
-  }, [phase, mode, state.status, paused, watchLoop]);
+    if (phase === "session" && mode !== "play" && state.status === "live" && !paused && tourDone && !watchRunning.current) void watchLoop();
+  }, [phase, mode, state.status, paused, tourDone, watchLoop]);
 
   const draft = useCallback(async () => {
     setDrafting(true);

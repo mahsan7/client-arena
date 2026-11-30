@@ -38,7 +38,9 @@ export function replayDelay(events: SessionEvent[], index: number, speed: Exclud
 
 export type Marker = { index: number; kind: "turn" | "twist" | "critic" | "end"; label: string };
 
-export function useReplay(events: SessionEvent[], opts: { autoplay?: boolean; startAtEnd?: boolean } = {}) {
+/** `hold` keeps playback from advancing (e.g. while a walkthrough is open) without changing the play/pause state. */
+export function useReplay(events: SessionEvent[], opts: { autoplay?: boolean; startAtEnd?: boolean; hold?: boolean } = {}) {
+  const hold = opts.hold ?? false;
   const states = useMemo(() => buildStates(events), [events]);
   const [index, setIndex] = useState(opts.startAtEnd ? events.length - 1 : -1);
   const [playing, setPlaying] = useState(opts.autoplay ?? !opts.startAtEnd);
@@ -46,14 +48,14 @@ export function useReplay(events: SessionEvent[], opts: { autoplay?: boolean; st
   const atEnd = index >= events.length - 1;
 
   useEffect(() => {
-    if (!playing || atEnd) return;
+    if (!playing || atEnd || hold) return;
     if (speed === "instant") {
       const id = setTimeout(() => setIndex(events.length - 1), 0);
       return () => clearTimeout(id);
     }
     const id = setTimeout(() => setIndex((i) => Math.min(events.length - 1, i + 1)), replayDelay(events, index, speed));
     return () => clearTimeout(id);
-  }, [playing, atEnd, index, speed, events]);
+  }, [playing, atEnd, hold, index, speed, events]);
 
   const markers = useMemo<Marker[]>(() => {
     const m: Marker[] = [];
