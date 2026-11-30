@@ -112,7 +112,7 @@ export default function Home() {
         <OrchestrationDemo />
       </section>
 
-      <section className="mb-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink-700 bg-ink-700 sm:grid-cols-3 lg:grid-cols-5">
+      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink-700 bg-ink-700 sm:grid-cols-3 lg:grid-cols-5">
         {STATS.map((s) => (
           <div key={s.label} className="bg-ink-900 px-5 py-4 text-center">
             <div className="text-2xl font-semibold tracking-tight text-ink-100 sm:text-3xl">{s.value}</div>
@@ -121,7 +121,28 @@ export default function Home() {
         ))}
       </section>
 
-      <section className="relative mb-16 overflow-hidden rounded-3xl border border-brand-500/30 bg-gradient-to-br from-brand-500/15 via-ink-900 to-violet-500/15 px-6 py-12 text-center sm:px-12">
+      <div className="mb-10 mt-5 flex justify-center">
+        <a
+          href="#start"
+          className="group flex flex-col items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-400 transition-colors hover:text-ink-100"
+        >
+          Scroll to explore
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="h-5 w-5 text-brand-400 motion-safe:animate-bounce"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </a>
+      </div>
+
+      <section id="start" className="relative scroll-mt-20 mb-16 overflow-hidden rounded-3xl border border-brand-500/30 bg-gradient-to-br from-brand-500/15 via-ink-900 to-violet-500/15 px-6 py-12 text-center sm:px-12">
         <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Three minutes. One difficult client. Find out what your words are worth.</h2>
         <p className="mx-auto mt-3 max-w-xl text-ink-300">Play it yourself, or watch the Pro and the Rookie bots take the same call and compare the bill.</p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
