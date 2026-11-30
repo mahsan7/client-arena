@@ -4,6 +4,7 @@ import { Swords } from "lucide-react";
 import { CreditsLink } from "@/components/CreditsLink";
 import { HealthDot, StatusBanner } from "@/components/HealthDot";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SiteTour, TourButton } from "@/components/tour/tours";
 import { themeInitScript } from "@/lib/themeScript";
 import "./globals.css";
 
@@ -41,16 +42,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="hidden text-xs font-normal text-ink-400 sm:inline">Difficult Client Dojo</span>
             </Link>
             <nav className="flex items-center gap-0.5 whitespace-nowrap text-[13px] sm:gap-1 sm:text-sm">
-              <Link href="/scenarios" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
+              <Link href="/scenarios" data-tour="nav-showdowns" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
                 Showdowns
               </Link>
               <Link href="/agents" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
                 Agents
               </Link>
-              <Link href="/history" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
+              <Link href="/history" data-tour="nav-history" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
                 History
               </Link>
-              <Link href="/how-it-works" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
+              <Link href="/how-it-works" data-tour="nav-how" className="rounded-md px-2 py-1.5 text-ink-300 sm:px-2.5 hover:bg-ink-800 hover:text-ink-100">
                 How it works
               </Link>
               <Link href="/roadmap" className="hidden rounded-md px-2 py-1.5 text-ink-300 hover:bg-ink-800 hover:text-ink-100 sm:block sm:px-2.5">
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
             <div className="ml-auto flex items-center gap-2 sm:gap-4">
               <HealthDot />
+              <TourButton />
               <ThemeToggle />
               <CreditsLink />
             </div>
@@ -69,6 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="mx-auto max-w-[1600px] px-4 py-8 text-xs text-ink-400">
           ClientArena · SSI Agent-A-Thon 2026 · All companies, people and data are made up. Sessions are public: don&apos;t enter real client information.
         </footer>
+        <SiteTour />
       </body>
     </html>
   );

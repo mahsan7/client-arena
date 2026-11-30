@@ -11,6 +11,7 @@ import { ChatPane, type LiveControls } from "./ChatPane";
 import { GraphDiagram } from "./GraphDiagram";
 import { PatienceBar, XRay, XRaySummary } from "./XRay";
 import { NODE_LABELS } from "@/lib/agentMeta";
+import { SessionTour } from "@/components/tour/tours";
 
 function PanelToggle({ open, onToggle, title, summary, tone }: { open: boolean; onToggle: () => void; title: string; summary?: ReactNode; tone?: "brand" }) {
   return (
@@ -83,7 +84,7 @@ export function SessionView({
         <Badge tone="neutral">Turn {Math.min(state.turn, 6)}/6</Badge>
         <Badge tone={state.mode === "play" ? "brand" : "sky"}>{MODE_LABEL[state.mode]}</Badge>
         {badges}
-        <div className="ml-auto flex items-center gap-3">
+        <div data-tour="xray" className="ml-auto flex items-center gap-3">
           <Switch checked={xray} onChange={changeXray} label="X-Ray" />
         </div>
       </div>
@@ -102,7 +103,7 @@ export function SessionView({
       </div>
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[300px_minmax(0,1fr)_400px]">
-        <Card className={cn("min-h-0 flex-col overflow-hidden", mobileTab === "case" ? "flex" : "hidden lg:flex")}>
+        <Card data-tour="case-file" className={cn("min-h-0 flex-col overflow-hidden", mobileTab === "case" ? "flex" : "hidden lg:flex")}>
           <CardHeader>
             <CardTitle>📁 Case File</CardTitle>
           </CardHeader>
@@ -111,7 +112,7 @@ export function SessionView({
           </div>
         </Card>
 
-        <Card className={cn("min-h-0 flex-col overflow-hidden", mobileTab === "chat" ? "flex" : "hidden lg:flex")}>
+        <Card data-tour="chat" className={cn("min-h-0 flex-col overflow-hidden", mobileTab === "chat" ? "flex" : "hidden lg:flex")}>
           {xray && (
             <div className="border-b border-ink-800 px-4 py-2 lg:hidden">
               <PatienceBar value={state.patience} delta={state.patienceDelta} />
@@ -120,7 +121,7 @@ export function SessionView({
           <ChatPane scenario={scenario} state={state} live={live} />
         </Card>
 
-        <Card className={cn("min-h-0 flex-col overflow-hidden", mobileTab === "ops" ? "flex" : "hidden lg:flex")}>
+        <Card data-tour="agent-ops" className={cn("min-h-0 flex-col overflow-hidden", mobileTab === "ops" ? "flex" : "hidden lg:flex")}>
           {/* X-Ray stays pinned on top; Agent Ops and Graph share the rest of the column via tabs. */}
           {xray ? (
             <PanelToggle
@@ -181,6 +182,7 @@ export function SessionView({
           </div>
         </Card>
       </div>
+      <SessionTour />
     </div>
   );
 }
