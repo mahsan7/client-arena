@@ -157,7 +157,7 @@ export function ChatPane({ scenario, state, live }: { scenario: Scenario; state:
               <Button onClick={send} disabled={!text.trim() || live.busy || !live.canType}>
                 Send
               </Button>
-              <Button variant="secondary" size="sm" onClick={live.onDraft} disabled={live.busy || live.drafting || !live.canType} title="The Coach drafts a reply you can edit">
+              <Button data-tour="draft" variant="secondary" size="sm" onClick={live.onDraft} disabled={live.busy || live.drafting || !live.canType} title="The Coach drafts a reply you can edit">
                 {live.drafting ? "Drafting…" : "🎧 Draft"}
               </Button>
             </div>

@@ -40,7 +40,13 @@ const SESSION_STEPS: TourStep[] = [
   {
     target: "chat",
     title: "💬 The call",
-    body: "Reply to the client here, up to 6 turns. The Coach whispers a tip before each reply, and 🎧 Draft writes one you can edit.",
+    body: "Reply to the client here, up to 6 turns. The Coach whispers a tip before each reply.",
+  },
+  {
+    target: "draft",
+    optional: true,
+    title: "🎧 Draft: stuck? Ask the Coach",
+    body: "Draft has the Coach write a reply for you, using the case file and the conversation so far. It lands in the box so you can edit it before sending, and the message is tagged \"coach-drafted\" in the transcript. Handy for seeing a good technique in action; try writing your own first to get the most practice.",
   },
   {
     target: "xray",
@@ -60,7 +66,7 @@ const SESSION_STEPS: TourStep[] = [
 
 /** First-visit tour of the site. Mounted once in the root layout. */
 export function SiteTour() {
-  return <Walkthrough id="site" base steps={SITE_STEPS} finish={{ label: "Pick a showdown", href: "/scenarios" }} />;
+  return <Walkthrough id="site" base steps={SITE_STEPS} finish={{ label: "Got it", href: "/" }} />;
 }
 
 /** First-session tour of the live and replay session screen. */

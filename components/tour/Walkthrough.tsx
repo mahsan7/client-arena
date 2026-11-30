@@ -15,7 +15,7 @@ export type TourStep = {
 };
 
 type Rect = { top: number; left: number; width: number; height: number };
-type Layout = { step: number; rect: Rect | null; card: { w: number; h: number } };
+type Layout = { step: number; rect: Rect | null; card: { w: number; h: number }; animate: boolean };
 
 const EVENT = "ca:tour";
 const GAP = 12;
@@ -126,11 +126,13 @@ export function Walkthrough({
       frame = requestAnimationFrame(() => {
         const r = el?.getBoundingClientRect();
         const card = cardRef.current;
-        setLayout({
+        // Animate only once a previous layout exists, so the first step doesn't fly in from the corner.
+        setLayout((prev) => ({
+          animate: prev !== null,
           step,
           rect: r ? { top: r.top, left: r.left, width: r.width, height: r.height } : null,
           card: { w: card?.offsetWidth ?? 340, h: card?.offsetHeight ?? 200 },
-        });
+        }));
       });
     };
     measure();
@@ -143,10 +145,13 @@ export function Walkthrough({
     };
   }, [step, active]);
 
-  const ready = step !== null && layout?.step === step;
+  // Keep showing the previous step's layout until the new one is measured, so the highlight and card glide between steps instead of resetting.
+  const ready = step !== null && layout !== null;
 
   useEffect(() => {
-    if (ready) cardRef.current?.querySelector<HTMLElement>("[data-primary]")?.focus();
+    if (ready) {
+      cardRef.current?.querySelector<HTMLElement>("[data-primary]")?.focus();
+    }
   }, [ready, step]);
 
   useEffect(() => {
@@ -189,7 +194,8 @@ export function Walkthrough({
         aria-modal="true"
         aria-labelledby={`tour-${id}-title`}
         className={cn(
-          "absolute w-[min(340px,calc(100vw-24px))] rounded-xl border border-ink-700 bg-ink-900 p-4 shadow-2xl transition-[top,left,opacity] duration-300",
+          "absolute w-[min(340px,calc(100vw-24px))] rounded-xl border border-ink-700 bg-ink-900 p-4 shadow-2xl",
+          ready && layout.animate && "transition-[top,left,opacity] duration-300",
           !ready && "opacity-0",
         )}
         style={pos}
